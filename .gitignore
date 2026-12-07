@@ -1,0 +1,15 @@
+# Build artifacts
+bin/
+obj/
+release/
+
+# Visual Studio / IDE
+.vs/
+*.user
+*.suo
+*.sln.docstates
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini

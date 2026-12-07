@@ -1,0 +1,107 @@
+using DelegateYourCharacter.Logic;
+using MCM.Abstractions.Attributes;
+using MCM.Abstractions.Attributes.v2;
+using MCM.Abstractions.Base.Global;
+using MCM.Common;
+
+namespace DelegateYourCharacter.Settings
+{
+    public sealed class DelegateYourCharacterSettings : AttributeGlobalSettings<DelegateYourCharacterSettings>
+    {
+        private static readonly string[] FormationRoleOptions =
+        {
+            "None (Auto from Equipment)",
+            "Infantry",
+            "Ranged",
+            "Cavalry",
+            "Horse Archer",
+            "Skirmisher",
+            "Heavy Infantry",
+            "Light Cavalry",
+            "Heavy Cavalry"
+        };
+
+        public override string Id => "DelegateYourCharacter_v1";
+        public override string DisplayName => "Delegate Your Character";
+        public override string FolderName => "DelegateYourCharacter";
+        public override string FormatType => "json2";
+
+        [SettingPropertyBool(
+            "Enable Mod",
+            Order = 0,
+            RequireRestart = false,
+            HintText = "Master toggle for Delegate Your Character.")]
+        [SettingPropertyGroup("General", GroupOrder = 0)]
+        public bool EnableMod { get; set; } = true;
+
+        [SettingPropertyDropdown(
+            "Toggle AI Control Key",
+            Order = 1,
+            RequireRestart = false,
+            HintText = "Hotkey used in battle to hand over or retake control of your character.")]
+        [SettingPropertyGroup("General", GroupOrder = 0)]
+        public Dropdown<string> ToggleAIControlKey { get; set; } =
+            new Dropdown<string>(KeyBindingHelper.GetKeyList(), KeyBindingHelper.GetDefaultIndex("F10"));
+
+        [SettingPropertyBool(
+            "Disable Delegate Command On Return",
+            Order = 2,
+            RequireRestart = false,
+            HintText = "When retaking manual control, turn off Delegate Command on formations that were delegated by this mod.")]
+        [SettingPropertyGroup("General", GroupOrder = 0)]
+        public bool DisableDelegateCommandOnReturn { get; set; } = true;
+
+        [SettingPropertyBool(
+            "Show Status Messages",
+            Order = 3,
+            RequireRestart = false,
+            HintText = "Display brief status notifications in the battle log when toggling AI control or battle speed.")]
+        [SettingPropertyGroup("General", GroupOrder = 0)]
+        public bool ShowStatusMessages { get; set; } = true;
+
+        [SettingPropertyDropdown(
+            "Manual Player Formation",
+            Order = 0,
+            RequireRestart = false,
+            HintText = "Primary formation role for your character (or fallback when 'Use Manual Formation Only as Fallback' is enabled). 'None' automatically inspects your equipped gear.")]
+        [SettingPropertyGroup("Formation Assignment", GroupOrder = 1)]
+        public Dropdown<string> ManualFormationRole { get; set; } =
+            new Dropdown<string>(FormationRoleOptions, 0);
+
+        [SettingPropertyBool(
+            "Use Manual Formation Only as Fallback",
+            Order = 1,
+            RequireRestart = false,
+            HintText = "If checked, follows your pre-battle Order of Battle assignment (captain or member) first. Only uses Manual Player Formation (or equipment auto-detection if None) in battles without pre-battle deployment.")]
+        [SettingPropertyGroup("Formation Assignment", GroupOrder = 1)]
+        public bool UseManualFormationAsFallback { get; set; } = false;
+
+        [SettingPropertyDropdown(
+            "Toggle Battle Speed Key",
+            Order = 0,
+            RequireRestart = false,
+            HintText = "Hotkey used in battle to toggle accelerated battle time.")]
+        [SettingPropertyGroup("Battle Speed", GroupOrder = 2)]
+        public Dropdown<string> ToggleBattleSpeedKey { get; set; } =
+            new Dropdown<string>(KeyBindingHelper.GetKeyList(), KeyBindingHelper.GetDefaultIndex("F11"));
+
+        [SettingPropertyFloatingInteger(
+            "Battle Speed Multiplier",
+            1.5f,
+            10.0f,
+            "#0.0x",
+            Order = 1,
+            RequireRestart = false,
+            HintText = "Time speed multiplier applied when Battle Speed is active.")]
+        [SettingPropertyGroup("Battle Speed", GroupOrder = 2)]
+        public float BattleSpeedMultiplier { get; set; } = 3.0f;
+
+        [SettingPropertyBool(
+            "Disable Battle Speed On Return",
+            Order = 2,
+            RequireRestart = false,
+            HintText = "Automatically reset battle speed back to 1.0x when you retake manual control of your character.")]
+        [SettingPropertyGroup("Battle Speed", GroupOrder = 2)]
+        public bool DisableSpeedOnManualReturn { get; set; } = true;
+    }
+}
