@@ -24,15 +24,15 @@ Install and place these above **Delegate Your Character** in your load order:
 4. [Mod Configuration Menu v5](https://www.nexusmods.com/mountandblade2bannerlord/mods/612) (`Bannerlord.MBOptionScreen`)
 
 ## Installation (Vortex / Manual)
-- **Vortex**: Drag and drop `release\DelegateYourCharacter-v1.0.3.zip` into Vortex's Mods drop zone, install, and enable.
-- **Manual**: Extract `Modules\DelegateYourCharacter` from `DelegateYourCharacter-v1.0.3.zip` into your `<Bannerlord>\Modules\` folder.
+- **Vortex**: Drag and drop `release\DelegateYourCharacter-v1.0.4.zip` into Vortex's Mods drop zone, install, and enable.
+- **Manual**: Extract `Modules\DelegateYourCharacter` from `DelegateYourCharacter-v1.0.4.zip` into your `<Bannerlord>\Modules\` folder.
 
 ## Building from Source
 Run from PowerShell:
 ```powershell
 .\build-release.ps1
 ```
-This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `release\DelegateYourCharacter-v1.0.3.zip`.
+This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `release\DelegateYourCharacter-v1.0.4.zip`.
 
 ---
 
@@ -51,9 +51,9 @@ Activating it also turns on [b]Delegate Command[/b] for your formations so your 
 
 How your formation is chosen (configurable in MCM):
 [list]
-[*]By default, it uses the role you pick in [b]Manual Player Formation[/b] (Infantry, Ranged, Cavalry, Horse Archer, etc.);
-[*]If you check [b]Use Manual Formation Only as Fallback[/b], it follows the formation you were assigned to before the battle (as captain or member) first — and uses the manual option in battles that skip deployment, such as hideouts and ambushes;
-[*]If you leave the manual formation set to [b]None[/b], it checks your current equipment (mount, weapons and ammo) and picks the matching formation automatically.
+[*]By default, if you pick a role in [b]Manual Player Formation[/b] (Infantry, Ranged, Cavalry, Horse Archer, etc.), that role is used directly;
+[*]If [b]Manual Player Formation[/b] is left on [b]None[/b] — or if you check [b]Use Manual Formation Only as Fallback[/b] — it follows your character's assigned/current regular formation (captain or member) first;
+[*]If your character is not in any regular formation (for example, in the commander slot or in battles that skip deployment like hideouts and ambushes), it falls back to your manual choice, or inspects your equipped mount, weapons and ammo if left on [b]None[/b].
 [/list]
 
 Other MCM settings:

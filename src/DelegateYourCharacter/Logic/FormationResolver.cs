@@ -24,25 +24,28 @@ namespace DelegateYourCharacter.Logic
             FormationClass? manualClass = ParseManualFormationClass(settings?.ManualFormationRole?.SelectedValue);
             bool useAsFallback = settings != null && settings.UseManualFormationAsFallback;
 
-            if (!useAsFallback)
+            // Only override the character's current/pre-battle formation when the user explicitly
+            // picked a manual formation AND did not set it as fallback-only.
+            if (manualClass.HasValue && !useAsFallback)
             {
-                if (manualClass.HasValue)
-                {
-                    reason = $"Manual ({FormatClassName(manualClass.Value)})";
-                    return FindBestMatchingFormation(playerTeam, manualClass.Value);
-                }
-
-                FormationClass autoClass = DetermineFormationClassFromEquipment(playerAgent);
-                reason = $"Equipment ({FormatClassName(autoClass)})";
-                return FindBestMatchingFormation(playerTeam, autoClass);
+                reason = $"Manual ({FormatClassName(manualClass.Value)})";
+                return FindBestMatchingFormation(playerTeam, manualClass.Value);
             }
 
-            if (preBattleAssignedFormation != null && preBattleAssignedFormation.Team == playerTeam)
+            // Follow the player's assigned regular formation first (captain or member)
+            if (IsRegularPlayerFormation(playerTeam, preBattleAssignedFormation))
             {
                 reason = $"Pre-battle ({FormatClassName(preBattleAssignedFormation.RepresentativeClass)})";
                 return preBattleAssignedFormation;
             }
 
+            if (IsRegularPlayerFormation(playerTeam, playerAgent.Formation))
+            {
+                reason = $"Current Formation ({FormatClassName(playerAgent.Formation.RepresentativeClass)})";
+                return playerAgent.Formation;
+            }
+
+            // Player is not in any regular formation (e.g. GeneralsFormation / no deployment) -> fallback
             if (manualClass.HasValue)
             {
                 reason = $"Manual Fallback ({FormatClassName(manualClass.Value)})";
@@ -52,6 +55,20 @@ namespace DelegateYourCharacter.Logic
             FormationClass fallbackAutoClass = DetermineFormationClassFromEquipment(playerAgent);
             reason = $"Equipment Fallback ({FormatClassName(fallbackAutoClass)})";
             return FindBestMatchingFormation(playerTeam, fallbackAutoClass);
+        }
+
+        public static bool IsRegularPlayerFormation(Team playerTeam, Formation formation)
+        {
+            if (playerTeam == null || formation == null || formation.Team != playerTeam)
+                return false;
+
+            if (IsSpecialFormation(formation.FormationIndex))
+                return false;
+
+            if (formation == playerTeam.GeneralsFormation || formation == playerTeam.BodyGuardFormation)
+                return false;
+
+            return true;
         }
 
         public static FormationClass? ParseManualFormationClass(string selectedRole)

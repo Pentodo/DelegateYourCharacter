@@ -67,6 +67,13 @@ namespace DelegateYourCharacter.Behaviors
             CapturePreBattleFormation();
         }
 
+        public override void OnAfterDeploymentFinished()
+        {
+            base.OnAfterDeploymentFinished();
+            _hadPreBattleDeployment = true;
+            CapturePreBattleFormation();
+        }
+
         public override void OnMissionTick(float dt)
         {
             base.OnMissionTick(dt);
@@ -341,7 +348,7 @@ namespace DelegateYourCharacter.Behaviors
             if (TryCaptureCaptainFormation(playerTeam, mainAgent))
                 return;
 
-            if (_hadPreBattleDeployment && mainAgent.Formation != null && mainAgent.Formation.Team == playerTeam)
+            if (_hadPreBattleDeployment && FormationResolver.IsRegularPlayerFormation(playerTeam, mainAgent.Formation))
             {
                 _preBattleAssignedFormation = mainAgent.Formation;
             }
@@ -351,7 +358,7 @@ namespace DelegateYourCharacter.Behaviors
         {
             foreach (Formation formation in playerTeam.FormationsIncludingEmpty)
             {
-                if (formation != null && formation.Captain == mainAgent)
+                if (FormationResolver.IsRegularPlayerFormation(playerTeam, formation) && formation.Captain == mainAgent)
                 {
                     _preBattleAssignedFormation = formation;
                     return true;
