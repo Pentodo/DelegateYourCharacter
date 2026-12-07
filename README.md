@@ -38,27 +38,40 @@ This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `relea
 
 ## Nexus Mods Description (Copy-Paste Ready)
 
+### Short Summary ("About this mod")
 ```text
-[size=5][b]Delegate Your Character[/b][/size]
-Hand control of your hero over to Bannerlord's native battle AI at the press of a button, fight inside your chosen formation with Delegate Command enabled, and optionally speed up the battle.
+This mod lets Bannerlord's native AI control your character in battle — fighting inside a formation just like the rest of your party.
+```
 
-[size=4][b]Key Features[/b][/size]
+### Full Description (BBCode)
+```bbcode
+As the name suggests, this mod lets you hand over control of your character to the game's AI during battles. My intention is [b]NOT[/b] to create a new AI or reinvent the wheel — your character simply uses the exact same native AI rules as the rest of your party and companions, while the standard camera keeps following you.
+
+When you press the hotkey (default [b]F10[/b]), [b]Delegate Command[/b] is automatically enabled for [b]ALL[/b] your controllable formations, and your character joins one of them to fight naturally alongside your troops. Press it again anytime to take manual control back.
+
+In the MCM menu, you can configure:
 [list]
-[*][b]Native AI Control Toggle (Default: F10):[/b] Switch between manual control and Bannerlord's native AI anytime during battle. Your character uses the exact same AI rules as your troops and companions (with an option in MCM to maximize your character's native combat AI intelligence to Challenging/1.0), while the standard camera continues following you.
-[*][b]Automatic Delegate Command:[/b] Activating AI control automatically enables Delegate Command for your controllable formations so the whole army coordinates naturally. Configurable in MCM to automatically turn off Delegate Command when you retake control.
-[*][b]Smart Formation Assignment (MCM):[/b]
-  [list]
-  [*][b]Manual Player Formation:[/b] Choose Infantry, Ranged, Cavalry, Horse Archer, Skirmisher, Heavy Infantry, Light Cavalry, Heavy Cavalry, or None (Auto from Equipment).
-  [*][b]Use Manual Formation Only as Fallback:[/b] When checked, follows your pre-battle Order of Battle assignment (captain or member) first, and uses the manual setting (or equipment inspection if None) in battles without pre-battle deployment (hideouts, ambushes, small skirmishes).
-  [/list]
-[*][b]Battle Speed Hotkey & Slider (Default: F11, 3.0x):[/b] Toggle accelerated battle time (1.5x to 10.0x) while your AI fights. Optionally resets back to 1.0x automatically when you retake manual control.
+[*][b]Manual Player Formation[/b] — set your character's role directly (Infantry, Ranged, Cavalry, Horse Archer, etc.);
+[*][b]Use Manual Formation Only as Fallback[/b] — if checked, follows your pre-battle Order of Battle assignment (captain or member) first, and [b]ONLY[/b] falls back to your manual choice in battles without deployment (like hideouts or ambushes);
+[*][color=#00ffff][b]Auto Equipment Detection[/b][/color] — if you leave the manual formation on [b]None[/b], the mod checks your equipped mount, weapons and ammo to pick the role that makes the most sense;
+[*][b]Maximize Player AI Intelligence[/b] — sets your character's native combat AI level to the maximum possible (Challenging / 1.0) regardless of your campaign difficulty — affects [b]ONLY[/b] your character;
+[*][b]Battle Speed Hotkey & Slider[/b] — press [b]F11[/b] (configurable) to speed up battles from [b]1.5x to 10.0x[/b] while the AI fights;
+[*][b]Auto Reset on Return[/b] — [color=#00ffff]OPTIONAL[/color] toggles to turn off Delegate Command and reset battle speed to 1.0x when you retake control.
 [/list]
 
-[size=4][b]Requirements[/b][/size]
+[color=#ff0000][b]Requirements[/b][/color] (must be loaded above this mod):
 [list]
-[*]Harmony
-[*]ButterLib
-[*]UIExtenderEx
-[*]Mod Configuration Menu v5 (MCM)
+[*][url=https://www.nexusmods.com/mountandblade2bannerlord/mods/2006]Harmony[/url];
+[*][url=https://www.nexusmods.com/mountandblade2bannerlord/mods/2018]ButterLib[/url];
+[*][url=https://www.nexusmods.com/mountandblade2bannerlord/mods/2102]UIExtenderEx[/url];
+[*][url=https://www.nexusmods.com/mountandblade2bannerlord/mods/612]Mod Configuration Menu v5 (MCM)[/url].
 [/list]
+
+Instructions:
+[list=1]
+[*]Install the requirements above if you haven't already;
+[*]Install this mod with [b]Vortex[/b] (or extract [b]Modules\DelegateYourCharacter[/b] into your Bannerlord folder) and place it below MCM in your load order.
+[/list]
+
+Built and tested for [b]Bannerlord v1.5.7 / War Sails v1.3.7[/b]. And have a good game!
 ```
