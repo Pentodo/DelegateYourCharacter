@@ -8,14 +8,16 @@ A Mount & Blade II: Bannerlord mod (built for **v1.5.7 / War Sails v1.3.7**) tha
 - **Flexible Formation Assignment (MCM v5)**:
   - **Manual Player Formation** (Primary setting by default): Choose `None (Auto from Equipment)`, `Infantry`, `Ranged`, `Cavalry`, `Horse Archer`, `Skirmisher`, `Heavy Infantry`, `Light Cavalry`, or `Heavy Cavalry`.
   - **Use Manual Formation Only as Fallback** (Checkbox):
-    - When **unchecked**: Always uses your Manual Player Formation (or inspects your equipped gear if set to `None`).
-    - When **checked**: Follows your pre-battle Order of Battle assignment (as Captain or formation member) first. In battles without pre-battle deployment (ambushes, hideouts, small skirmishes), falls back to your Manual Player Formation — and if that is set to `None`, inspects your character's current mount & weapons (`Horse Archer`, `Cavalry`, `Ranged`, or `Infantry`).
+    - When **unchecked**: If you select a specific class in `Manual Player Formation`, it overrides your formation with that class. If left on `None`, it follows your character's assigned/current regular formation first and only inspects equipment if your character is not in any regular formation.
+    - When **checked**: Follows your pre-battle Order of Battle assignment (as Captain or formation member) or current regular formation first. If your character is not in any regular formation (such as commander slot, ambushes, hideouts, or small skirmishes), falls back to your Manual Player Formation — and if that is set to `None`, inspects your character's current mount & weapons (`Horse Archer`, `Cavalry`, `Ranged`, or `Infantry`).
 - **Battle Speed Controller**:
   - Configurable hotkey (default: `F11`) to toggle battle fast-forward while alive.
   - Configurable speed multiplier slider in MCM (`1.5x` – `10.0x`, default `3.0x`).
   - Option to automatically reset speed to `1.0x` when retaking manual control (enabled by default).
-- **Tournaments, Hideouts & Castle Keeps**: Works in field battles, sieges, naval battles, bandit hideouts, Lord's Hall assaults, and tournaments/arena fights. In tournaments and duels (where there are no formations), your character fights freely using their current equipment.
-- **Active Enemy Safety Check**: Blocks AI delegation and battle speed when there are no active enemies in the scene, and automatically turns both off once the last enemy falls (configurable via `Require Active Enemies` in MCM, enabled by default). Also includes an optional `Auto-Resume Next Tournament Round` setting (off by default) if you want AI delegation/speed to resume automatically in the next tournament round.
+- **Tournaments, Hideouts & Castle Keeps**: Works in field battles, sieges, naval battles, bandit hideouts, Lord's Hall assaults, and tournaments/arena fights. In hideouts and Lord's Hall (where teams have no `TeamAI`), the mod issues a `Charge` order to your group instead of Delegate Command. In tournaments and duels (where there are no formations), your character fights freely based on their current equipment.
+- **Active Enemy Safety Check & Tournament Rounds**:
+  - **`Require Active Enemies`** *(default: `true`)*: Blocks AI delegation and battle speed when there are no active enemies in the scene, and automatically turns both off once the last enemy falls (including between tournament rounds).
+  - **`Auto-Resume Next Tournament Round`** *(default: `false`)*: Works together with `Require Active Enemies` — when disabled, AI delegation and battle speed stay off on the next round until you toggle them again; when enabled, both still turn off at the end of each round with no enemies, then automatically re-enable once the next round starts with new active enemies (until the tournament ends or you turn them off manually).
 
 ## Requirements
 Install and place these above **Delegate Your Character** in your load order:
@@ -41,30 +43,32 @@ This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `relea
 
 ### Short Description
 ```text
-This mod lets the native AI fight with your character inside your party's formations.
+Lets Bannerlord's native AI control your character in battles, hideouts, keep assaults and tournaments — with optional battle speed.
 ```
 
 ### Full Description (BBCode)
 ```bbcode
-Press [b]F10[/b] during any battle, hideout raid, keep assault or tournament to hand control of your character over to Bannerlord's native AI. No custom combat scripts are added — your character behaves under the exact same rules as your companions and troops, while the normal camera stays on you.
+Press [b]F10[/b] during field battles, sieges, naval battles, hideout raids, Lord's Hall keep assaults or tournaments to hand control of your character over to Bannerlord's native AI. No custom combat scripts are added — your character behaves under the exact same rules as your companions and troops, while the normal camera stays on you.
 
-Activating it also turns on [b]Delegate Command[/b] for your formations so your character moves and fights inside one of them instead of wandering alone. Since you're just watching, you can also press [b]F11[/b] to fast-forward the battle (3.0x by default), and take manual control back whenever you want.
+When you activate it in regular battles, it also turns on [b]Delegate Command[/b] for your formations so your character moves and fights inside one of them instead of wandering alone. Since you're watching, you can also press [b]F11[/b] to fast-forward combat (3.0x by default), and take manual control back whenever you want.
 
-How your formation is chosen (configurable in MCM):
+How formations and combat modes work:
 [list]
-[*]By default, if you pick a role in [b]Manual Player Formation[/b] (Infantry, Ranged, Cavalry, Horse Archer, etc.), that role is used directly;
+[*]If you pick a role in [b]Manual Player Formation[/b] (Infantry, Ranged, Cavalry, Horse Archer, etc.), that role is used directly;
 [*]If [b]Manual Player Formation[/b] is left on [b]None[/b] — or if you check [b]Use Manual Formation Only as Fallback[/b] — it follows your character's assigned/current regular formation (captain or member) first;
-[*]If your character is not in any regular formation (for example, in the commander slot or in battles that skip deployment like hideouts and ambushes), it falls back to your manual choice, or inspects your equipped mount, weapons and ammo if left on [b]None[/b].
+[*]If your character is not in any regular formation (e.g. commander slot, ambushes, or small skirmishes), it falls back to your manual choice, or inspects your equipped mount, weapons and ammo if left on [b]None[/b];
+[*][b]Hideouts & Lord's Hall (Keep Assaults):[/b] Since these scenes don't use formation TeamAI, your group receives a native Charge order instead of Delegate Command;
+[*][b]Tournaments & Duels:[/b] Since there are no formations, your character fights freely using their current round equipment.
 [/list]
 
-Other MCM settings:
+Safety & MCM settings:
 [list]
-[*]Custom hotkeys for both AI control and battle speed;
+[*]Custom hotkeys for both AI control ([b]F10[/b]) and battle speed ([b]F11[/b]);
 [*]Battle speed multiplier slider ([b]1.5x to 10.0x[/b]);
 [*][b]Maximize Player AI Intelligence[/b] (enabled by default) — forces your character's combat AI to the game's maximum level regardless of campaign difficulty, without changing enemy or troop AI;
 [*]By default, Delegate Command stays enabled when you take control back so your troops keep fighting (optional toggle in MCM to disable it on return, plus auto battle-speed reset);
-[*][b]Require Active Enemies[/b] (enabled by default) — prevents enabling AI control or battle speed when no enemies are in the scene, and turns both off once the last enemy is defeated;
-[*][b]Auto-Resume Next Tournament Round[/b] (off by default) — optionally re-enables AI control and/or battle speed automatically at the start of each new tournament round.
+[*][b]Require Active Enemies[/b] (enabled by default) — prevents enabling AI control or battle speed when no active enemies are in the scene, and turns both off as soon as the last enemy is defeated;
+[*][b]Auto-Resume Next Tournament Round[/b] (off by default) — works alongside Require Active Enemies: at the end of a round with no enemies both still turn off, and when enabled it automatically re-activates AI control and/or battle speed as soon as the next round starts with active enemies (until the tournament ends or you disable them manually).
 [/list]
 
 Requirements:
@@ -80,4 +84,6 @@ Installation:
 [*]Install the required mods above;
 [*]Install via Vortex (or extract [b]Modules\DelegateYourCharacter[/b] into your Bannerlord folder) and load it below MCM.
 [/list]
+
+Built for Bannerlord v1.5.7 / War Sails v1.3.7.
 ```
