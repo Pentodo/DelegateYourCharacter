@@ -128,8 +128,8 @@ namespace DelegateYourCharacter.Behaviors
                 if (settings.ShowStatusMessages)
                 {
                     string msg = active
-                        ? $"[AI Control] Battle Speed: {BattleSpeedController.CurrentMultiplier:0.0}x"
-                        : "[AI Control] Battle Speed: 1.0x (Normal)";
+                        ? $"[Delegate Your Character] Battle Speed: {BattleSpeedController.CurrentMultiplier:0.0}x"
+                        : "[Delegate Your Character] Battle Speed: 1.0x (Normal)";
                     DisplayMessage(msg, SpeedColor);
                 }
             }
@@ -231,7 +231,7 @@ namespace DelegateYourCharacter.Behaviors
                 string formLabel = targetFormation != null
                     ? FormationResolver.FormatClassName(targetFormation.RepresentativeClass)
                     : "None";
-                DisplayMessage($"[AI Control] ON -> {formLabel} [{reason}]", InfoColor);
+                DisplayMessage($"[Delegate Your Character] ON -> {formLabel} [{reason}]", InfoColor);
             }
         }
 
@@ -275,7 +275,7 @@ namespace DelegateYourCharacter.Behaviors
 
             if (settings != null && settings.ShowStatusMessages)
             {
-                DisplayMessage("[AI Control] OFF -> Manual control restored", RestoreColor);
+                DisplayMessage("[Delegate Your Character] OFF -> Manual control restored", RestoreColor);
             }
         }
 

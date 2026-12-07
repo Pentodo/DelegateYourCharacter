@@ -3,7 +3,7 @@
         xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/BUTR/Bannerlord.XmlSchemas/master/SubModule.xsd">
   <Name value="Delegate Your Character" />
   <Id value="DelegateYourCharacter" />
-  <Version value="v1.0.2" />
+  <Version value="v1.0.3" />
   <DefaultModule value="false" />
   <SingleplayerModule value="true" />
   <MultiplayerModule value="false" />
