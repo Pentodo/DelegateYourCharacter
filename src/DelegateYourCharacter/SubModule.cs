@@ -45,7 +45,9 @@ namespace DelegateYourCharacter
         {
             base.OnMissionBehaviorInitialize(mission);
 
-            if (mission != null && mission.CombatType == Mission.MissionCombatType.Combat)
+            if (mission != null &&
+                (mission.CombatType == Mission.MissionCombatType.Combat ||
+                 mission.CombatType == Mission.MissionCombatType.ArenaCombat))
             {
                 mission.AddMissionBehavior(new DelegateYourCharacterMissionBehavior());
             }

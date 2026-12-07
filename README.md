@@ -14,7 +14,8 @@ A Mount & Blade II: Bannerlord mod (built for **v1.5.7 / War Sails v1.3.7**) tha
   - Configurable hotkey (default: `F11`) to toggle battle fast-forward while alive.
   - Configurable speed multiplier slider in MCM (`1.5x` – `10.0x`, default `3.0x`).
   - Option to automatically reset speed to `1.0x` when retaking manual control (enabled by default).
-- **Normal Camera**: Keeps the standard game camera following your character while the AI fights.
+- **Tournaments, Hideouts & Castle Keeps**: Works in field battles, sieges, naval battles, bandit hideouts, Lord's Hall assaults, and tournaments/arena fights. In tournaments and duels (where there are no formations), your character fights freely using their current equipment.
+- **Active Enemy Safety Check**: Blocks AI delegation and battle speed when there are no active enemies in the scene, and automatically turns both off once the last enemy falls (configurable via `Require Active Enemies` in MCM, enabled by default). Also includes an optional `Auto-Resume Next Tournament Round` setting (off by default) if you want AI delegation/speed to resume automatically in the next tournament round.
 
 ## Requirements
 Install and place these above **Delegate Your Character** in your load order:
@@ -24,15 +25,15 @@ Install and place these above **Delegate Your Character** in your load order:
 4. [Mod Configuration Menu v5](https://www.nexusmods.com/mountandblade2bannerlord/mods/612) (`Bannerlord.MBOptionScreen`)
 
 ## Installation (Vortex / Manual)
-- **Vortex**: Drag and drop `release\DelegateYourCharacter-v1.0.5.zip` into Vortex's Mods drop zone, install, and enable.
-- **Manual**: Extract `Modules\DelegateYourCharacter` from `DelegateYourCharacter-v1.0.5.zip` into your `<Bannerlord>\Modules\` folder.
+- **Vortex**: Drag and drop `release\DelegateYourCharacter-v1.1.0.zip` into Vortex's Mods drop zone, install, and enable.
+- **Manual**: Extract `Modules\DelegateYourCharacter` from `DelegateYourCharacter-v1.1.0.zip` into your `<Bannerlord>\Modules\` folder.
 
 ## Building from Source
 Run from PowerShell:
 ```powershell
 .\build-release.ps1
 ```
-This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `release\DelegateYourCharacter-v1.0.5.zip`.
+This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `release\DelegateYourCharacter-v1.1.0.zip`.
 
 ---
 
@@ -45,7 +46,7 @@ This mod lets the native AI fight with your character inside your party's format
 
 ### Full Description (BBCode)
 ```bbcode
-Press [b]F10[/b] during any battle to hand control of your character over to Bannerlord's native AI. No custom combat scripts are added — your character behaves under the exact same rules as your companions and troops, while the normal camera stays on you.
+Press [b]F10[/b] during any battle, hideout raid, keep assault or tournament to hand control of your character over to Bannerlord's native AI. No custom combat scripts are added — your character behaves under the exact same rules as your companions and troops, while the normal camera stays on you.
 
 Activating it also turns on [b]Delegate Command[/b] for your formations so your character moves and fights inside one of them instead of wandering alone. Since you're just watching, you can also press [b]F11[/b] to fast-forward the battle (3.0x by default), and take manual control back whenever you want.
 
@@ -61,7 +62,9 @@ Other MCM settings:
 [*]Custom hotkeys for both AI control and battle speed;
 [*]Battle speed multiplier slider ([b]1.5x to 10.0x[/b]);
 [*][b]Maximize Player AI Intelligence[/b] (enabled by default) — forces your character's combat AI to the game's maximum level regardless of campaign difficulty, without changing enemy or troop AI;
-[*]By default, Delegate Command stays enabled when you take control back so your troops keep fighting (optional toggle in MCM to disable it on return, plus auto battle-speed reset).
+[*]By default, Delegate Command stays enabled when you take control back so your troops keep fighting (optional toggle in MCM to disable it on return, plus auto battle-speed reset);
+[*][b]Require Active Enemies[/b] (enabled by default) — prevents enabling AI control or battle speed when no enemies are in the scene, and turns both off once the last enemy is defeated;
+[*][b]Auto-Resume Next Tournament Round[/b] (off by default) — optionally re-enables AI control and/or battle speed automatically at the start of each new tournament round.
 [/list]
 
 Requirements:

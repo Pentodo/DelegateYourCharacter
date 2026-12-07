@@ -111,5 +111,21 @@ namespace DelegateYourCharacter.Settings
             HintText = "Automatically reset battle speed back to 1.0x when you retake manual control of your character.")]
         [SettingPropertyGroup("Battle Speed", GroupOrder = 2)]
         public bool DisableSpeedOnManualReturn { get; set; } = true;
+
+        [SettingPropertyBool(
+            "Require Active Enemies",
+            Order = 0,
+            RequireRestart = false,
+            HintText = "Blocks AI delegation and battle speed when no active enemies are in the scene, and automatically disables both once the last enemy is defeated.")]
+        [SettingPropertyGroup("Combat & Tournaments", GroupOrder = 3)]
+        public bool RequireActiveEnemies { get; set; } = true;
+
+        [SettingPropertyBool(
+            "Auto-Resume Next Tournament Round",
+            Order = 1,
+            RequireRestart = false,
+            HintText = "If enabled, automatically re-enables AI delegation and/or battle speed at the start of the next tournament round until the tournament ends or you turn them off manually. Off by default: disables when the last enemy falls and requires toggling again.")]
+        [SettingPropertyGroup("Combat & Tournaments", GroupOrder = 3)]
+        public bool PersistAcrossTournamentRounds { get; set; } = false;
     }
 }
