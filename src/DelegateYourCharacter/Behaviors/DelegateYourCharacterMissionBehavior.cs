@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DelegateYourCharacter.Logic;
+using DelegateYourCharacter.Patches;
 using DelegateYourCharacter.Settings;
 using TaleWorlds.Core;
 using TaleWorlds.InputSystem;
@@ -16,8 +17,16 @@ namespace DelegateYourCharacter.Behaviors
         private static readonly Color RestoreColor = new Color(0.92f, 0.78f, 0.35f, 1.0f);
         private static readonly Color SpeedColor = new Color(0.45f, 0.80f, 1.0f, 1.0f);
 
+        private static Agent _activeDelegatedAgent;
+
+        public static bool IsDelegatedPlayerAgent(Agent agent)
+        {
+            return agent != null && ReferenceEquals(agent, _activeDelegatedAgent);
+        }
+
         private Agent _playerAgent;
         private bool _isPlayerDelegated;
+        private bool _lastMaximizeAIIntelligence;
         private bool _hadPreBattleDeployment;
         private Formation _preBattleAssignedFormation;
         private Formation _originalFormationBeforeDelegate;
@@ -78,6 +87,7 @@ namespace DelegateYourCharacter.Behaviors
             if (_isPlayerDelegated && (_playerAgent == null || !_playerAgent.IsActive()))
             {
                 _isPlayerDelegated = false;
+                _activeDelegatedAgent = null;
                 _formationsDelegatedByMod.Clear();
                 if (BattleSpeedController.IsActive)
                     BattleSpeedController.Disable(Mission);
@@ -89,6 +99,12 @@ namespace DelegateYourCharacter.Behaviors
 
                 if (_playerAgent.MountAgent != null && _playerAgent.MountAgent.IsActive() && _playerAgent.MountAgent.IsPaused)
                     _playerAgent.MountAgent.SetIsAIPaused(false);
+
+                if (_lastMaximizeAIIntelligence != settings.MaximizePlayerAIIntelligence)
+                {
+                    _lastMaximizeAIIntelligence = settings.MaximizePlayerAIIntelligence;
+                    _playerAgent.UpdateAgentStats();
+                }
             }
 
             if (MissionState.Current != null && MissionState.Current.Paused)
@@ -196,10 +212,19 @@ namespace DelegateYourCharacter.Behaviors
 
             _playerAgent.ResetEnemyCaches();
             _playerAgent.InvalidateTargetAgent();
+
+            PlayerAIIntelligencePatch.EnsureDifficultyModifierPatched(
+                SubModule.HarmonyInstance,
+                MissionGameModels.Current?.AgentStatCalculateModel);
+
+            _activeDelegatedAgent = _playerAgent;
+            _isPlayerDelegated = true;
+            _lastMaximizeAIIntelligence = settings.MaximizePlayerAIIntelligence;
+
+            _playerAgent.UpdateAgentStats();
             _playerAgent.ForceAiBehaviorSelection();
 
             EnsureCameraFollowsPlayer(_playerAgent);
-            _isPlayerDelegated = true;
 
             if (settings.ShowStatusMessages)
             {
@@ -213,10 +238,12 @@ namespace DelegateYourCharacter.Behaviors
         private void DisablePlayerDelegation(DelegateYourCharacterSettings settings)
         {
             _isPlayerDelegated = false;
+            _activeDelegatedAgent = null;
 
             if (_playerAgent != null && _playerAgent.IsActive())
             {
                 _playerAgent.Controller = AgentControllerType.Player;
+                _playerAgent.UpdateAgentStats();
 
                 if (Mission != null && Mission.MainAgent != _playerAgent)
                     Mission.MainAgent = _playerAgent;
@@ -381,6 +408,7 @@ namespace DelegateYourCharacter.Behaviors
         {
             BattleSpeedController.Reset(Mission);
             _isPlayerDelegated = false;
+            _activeDelegatedAgent = null;
             _playerAgent = null;
             _preBattleAssignedFormation = null;
             _originalFormationBeforeDelegate = null;

@@ -9,7 +9,7 @@ namespace DelegateYourCharacter
     public class SubModule : MBSubModuleBase
     {
         private const string HarmonyId = "com.delegateyourcharacter.bannerlord";
-        private Harmony _harmony;
+        internal static Harmony HarmonyInstance { get; private set; }
 
         protected override void OnSubModuleLoad()
         {
@@ -17,8 +17,8 @@ namespace DelegateYourCharacter
 
             try
             {
-                _harmony = new Harmony(HarmonyId);
-                _harmony.PatchAll(typeof(SubModule).Assembly);
+                HarmonyInstance = new Harmony(HarmonyId);
+                HarmonyInstance.PatchAll(typeof(SubModule).Assembly);
             }
             catch (Exception ex)
             {
@@ -32,7 +32,8 @@ namespace DelegateYourCharacter
 
             try
             {
-                _harmony?.UnpatchAll(HarmonyId);
+                HarmonyInstance?.UnpatchAll(HarmonyId);
+                HarmonyInstance = null;
             }
             catch (Exception ex)
             {

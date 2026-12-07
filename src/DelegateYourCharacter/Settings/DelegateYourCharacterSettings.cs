@@ -52,8 +52,16 @@ namespace DelegateYourCharacter.Settings
         public bool DisableDelegateCommandOnReturn { get; set; } = true;
 
         [SettingPropertyBool(
-            "Show Status Messages",
+            "Maximize Player AI Intelligence",
             Order = 3,
+            RequireRestart = false,
+            HintText = "Sets your character's native combat AI level and difficulty modifier to the maximum possible (1.0 / Challenging) while AI control is active. Only affects your character.")]
+        [SettingPropertyGroup("General", GroupOrder = 0)]
+        public bool MaximizePlayerAIIntelligence { get; set; } = true;
+
+        [SettingPropertyBool(
+            "Show Status Messages",
+            Order = 4,
             RequireRestart = false,
             HintText = "Display brief status notifications in the battle log when toggling AI control or battle speed.")]
         [SettingPropertyGroup("General", GroupOrder = 0)]
