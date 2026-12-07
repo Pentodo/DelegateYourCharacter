@@ -4,7 +4,7 @@ A Mount & Blade II: Bannerlord mod (built for **v1.5.7 / War Sails v1.3.7**) tha
 
 ## Features
 - **Native AI Takeover**: Toggle AI control for your main character at any point during combat using a configurable hotkey (default: `F10`). No custom combat AI is invented — your hero fights using the exact same native AI behavior as your party troops and companions, with an optional MCM toggle (`Maximize Player AI Intelligence`, enabled by default) that boosts your character's native combat AI level and difficulty modifier to the maximum (1.0 / Challenging) while delegated.
-- **Automatic Delegate Command**: When AI control is activated, Delegate Command (`OrderType.AIControlOn`) is enabled across all controllable formations in your player team so your character acts seamlessly within a formation. Optionally restores manual formation control when you retake your character (configurable in MCM, enabled by default).
+- **Automatic Delegate Command**: When AI control is activated, Delegate Command (`OrderType.AIControlOn`) is enabled across all controllable formations in your player team so your character acts seamlessly within a formation. By default, Delegate Command stays active when you retake manual control so troops don't stand still (can optionally be set to turn off in MCM).
 - **Flexible Formation Assignment (MCM v5)**:
   - **Manual Player Formation** (Primary setting by default): Choose `None (Auto from Equipment)`, `Infantry`, `Ranged`, `Cavalry`, `Horse Archer`, `Skirmisher`, `Heavy Infantry`, `Light Cavalry`, or `Heavy Cavalry`.
   - **Use Manual Formation Only as Fallback** (Checkbox):
@@ -24,15 +24,15 @@ Install and place these above **Delegate Your Character** in your load order:
 4. [Mod Configuration Menu v5](https://www.nexusmods.com/mountandblade2bannerlord/mods/612) (`Bannerlord.MBOptionScreen`)
 
 ## Installation (Vortex / Manual)
-- **Vortex**: Drag and drop `release\DelegateYourCharacter-v1.0.4.zip` into Vortex's Mods drop zone, install, and enable.
-- **Manual**: Extract `Modules\DelegateYourCharacter` from `DelegateYourCharacter-v1.0.4.zip` into your `<Bannerlord>\Modules\` folder.
+- **Vortex**: Drag and drop `release\DelegateYourCharacter-v1.0.5.zip` into Vortex's Mods drop zone, install, and enable.
+- **Manual**: Extract `Modules\DelegateYourCharacter` from `DelegateYourCharacter-v1.0.5.zip` into your `<Bannerlord>\Modules\` folder.
 
 ## Building from Source
 Run from PowerShell:
 ```powershell
 .\build-release.ps1
 ```
-This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `release\DelegateYourCharacter-v1.0.4.zip`.
+This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `release\DelegateYourCharacter-v1.0.5.zip`.
 
 ---
 
@@ -61,7 +61,7 @@ Other MCM settings:
 [*]Custom hotkeys for both AI control and battle speed;
 [*]Battle speed multiplier slider ([b]1.5x to 10.0x[/b]);
 [*][b]Maximize Player AI Intelligence[/b] (enabled by default) — forces your character's combat AI to the game's maximum level regardless of campaign difficulty, without changing enemy or troop AI;
-[*]Toggles to automatically disable Delegate Command and reset battle speed when you take control back.
+[*]By default, Delegate Command stays enabled when you take control back so your troops keep fighting (optional toggle in MCM to disable it on return, plus auto battle-speed reset).
 [/list]
 
 Requirements:

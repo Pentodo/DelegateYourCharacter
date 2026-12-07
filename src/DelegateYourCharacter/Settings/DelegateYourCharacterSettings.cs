@@ -47,9 +47,9 @@ namespace DelegateYourCharacter.Settings
             "Disable Delegate Command On Return",
             Order = 2,
             RequireRestart = false,
-            HintText = "When retaking manual control, turn off Delegate Command on formations that were delegated by this mod.")]
+            HintText = "If enabled, turns off Delegate Command on formations delegated by this mod when retaking manual control. Disabled by default so formations keep fighting instead of standing still.")]
         [SettingPropertyGroup("General", GroupOrder = 0)]
-        public bool DisableDelegateCommandOnReturn { get; set; } = true;
+        public bool DisableDelegateCommandOnReturn { get; set; } = false;
 
         [SettingPropertyBool(
             "Maximize Player AI Intelligence",
