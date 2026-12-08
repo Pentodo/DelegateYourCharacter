@@ -90,8 +90,8 @@ namespace DelegateYourCharacter.Patches
             bool showFirstColumnShortcuts = vm.SelectedOrderSet == null;
 
             ApplyShortcut(_delegateOrderSetVM, settings.ToggleAIControlKey?.SelectedValue, "F10", showFirstColumnShortcuts, vm.CanUseShortcuts);
-            ApplyShortcut(_speedOrderSetVM, settings.ToggleBattleSpeedKey?.SelectedValue, "F11", showFirstColumnShortcuts, vm.CanUseShortcuts);
-            ApplyShortcut(_formationOrderSetVM, settings.FormationMenuKey?.SelectedValue, "F12", showFirstColumnShortcuts, vm.CanUseShortcuts);
+            ApplyShortcut(_formationOrderSetVM, settings.FormationMenuKey?.SelectedValue, "F11", showFirstColumnShortcuts, vm.CanUseShortcuts);
+            ApplyShortcut(_speedOrderSetVM, settings.ToggleBattleSpeedKey?.SelectedValue, "F12", showFirstColumnShortcuts, vm.CanUseShortcuts);
         }
 
         private static void ApplyShortcut(
@@ -183,6 +183,42 @@ namespace DelegateYourCharacter.Patches
             }
         }
 
+        [HarmonyPatch(typeof(MissionOrderVM), MethodType.Constructor, new[] { typeof(OrderController), typeof(bool), typeof(bool) })]
+        private static class MissionOrderVMConstructorPatch
+        {
+            private static void Postfix(MissionOrderVM __instance)
+            {
+                try
+                {
+                    if (__instance != null)
+                    {
+                        _activeOrderVM = __instance;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.Print($"[DelegateYourCharacter] Error in MissionOrderVMConstructorPatch: {ex}", 0, Debug.DebugColor.Red);
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(MissionOrderVM), "DisplayOrderMessage")]
+        private static class MissionOrderVMDisplayOrderMessagePatch
+        {
+            private static bool Prefix(OrderItemVM orderItem)
+            {
+                try
+                {
+                    return !(orderItem?.Order is ICustomStateVisualOrder);
+                }
+                catch (Exception ex)
+                {
+                    Debug.Print($"[DelegateYourCharacter] Error in MissionOrderVMDisplayOrderMessagePatch: {ex}", 0, Debug.DebugColor.Red);
+                    return true;
+                }
+            }
+        }
+
         [HarmonyPatch(typeof(MissionOrderVM), "PopulateOrderSets")]
         private static class MissionOrderVMPopulateOrderSetsPatch
         {
@@ -227,8 +263,8 @@ namespace DelegateYourCharacter.Patches
                     _formationOrderSetVM = new OrderSetVM(orderController, _formationVisualOrderSet);
 
                     __instance.OrderSets.Add(_delegateOrderSetVM);
-                    __instance.OrderSets.Add(_speedOrderSetVM);
                     __instance.OrderSets.Add(_formationOrderSetVM);
+                    __instance.OrderSets.Add(_speedOrderSetVM);
                     __instance.HasAnyCascadingOrders = true;
 
                     ApplyCustomShortcuts(__instance);

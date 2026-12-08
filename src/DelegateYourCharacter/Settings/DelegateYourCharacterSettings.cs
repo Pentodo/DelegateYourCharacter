@@ -21,7 +21,7 @@ namespace DelegateYourCharacter.Settings
             "Heavy Cavalry"
         };
 
-        public override string Id => "DelegateYourCharacter_v1";
+        public override string Id => "DelegateYourCharacter_v2";
         public override string DisplayName => "Delegate Your Character";
         public override string FolderName => "DelegateYourCharacter";
         public override string FormatType => "json2";
@@ -47,16 +47,16 @@ namespace DelegateYourCharacter.Settings
             "Player Formation Menu Key",
             Order = 2,
             RequireRestart = false,
-            HintText = "Hotkey used in battle to open the manual player formation selection menu (F12 by default).")]
+            HintText = "Hotkey used in battle to open the manual player formation selection menu (F11 by default).")]
         [SettingPropertyGroup("General", GroupOrder = 0)]
         public Dropdown<string> FormationMenuKey { get; set; } =
-            new Dropdown<string>(KeyBindingHelper.GetKeyList(), KeyBindingHelper.GetDefaultIndex("F12"));
+            new Dropdown<string>(KeyBindingHelper.GetKeyList(), KeyBindingHelper.GetDefaultIndex("F11"));
 
         [SettingPropertyBool(
             "Show Buttons In Order Menu",
             Order = 3,
             RequireRestart = false,
-            HintText = "Show Delegate (F10), Battle Speed (F11), and Player Role (F12) buttons inside the native battle order menu.")]
+            HintText = "Show Delegate (F10), Player Role (F11), and Battle Speed (F12) buttons inside the native battle order menu.")]
         [SettingPropertyGroup("General", GroupOrder = 0)]
         public bool ShowInOrderMenu { get; set; } = true;
 
@@ -105,10 +105,10 @@ namespace DelegateYourCharacter.Settings
             "Toggle Battle Speed Key",
             Order = 0,
             RequireRestart = false,
-            HintText = "Hotkey used in battle to toggle accelerated battle time.")]
+            HintText = "Hotkey used in battle to toggle accelerated battle time (F12 by default).")]
         [SettingPropertyGroup("Battle Speed", GroupOrder = 2)]
         public Dropdown<string> ToggleBattleSpeedKey { get; set; } =
-            new Dropdown<string>(KeyBindingHelper.GetKeyList(), KeyBindingHelper.GetDefaultIndex("F11"));
+            new Dropdown<string>(KeyBindingHelper.GetKeyList(), KeyBindingHelper.GetDefaultIndex("F12"));
 
         [SettingPropertyFloatingInteger(
             "Battle Speed Multiplier",

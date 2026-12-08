@@ -55,16 +55,18 @@ namespace DelegateYourCharacter.OrderUI
     internal sealed class DelegateCharacterVisualOrderSet : VisualOrderSet
     {
         private readonly DelegateCharacterVisualOrder _order;
+        private bool _isInitializing = true;
 
         public DelegateCharacterVisualOrderSet()
         {
             _order = new DelegateCharacterVisualOrder();
             AddOrder(_order);
+            _isInitializing = false;
         }
 
         public override string StringId => "dyc_set_delegate";
-        public override string IconId => "order_toggle_ai";
-        public override bool IsSoloOrder => true;
+        public override string IconId => _order.IconId;
+        public override bool IsSoloOrder => !_isInitializing;
 
         public override TextObject GetName(OrderController orderController) => _order.GetName(orderController);
     }
@@ -106,16 +108,18 @@ namespace DelegateYourCharacter.OrderUI
     internal sealed class BattleSpeedVisualOrderSet : VisualOrderSet
     {
         private readonly BattleSpeedVisualOrder _order;
+        private bool _isInitializing = true;
 
         public BattleSpeedVisualOrderSet()
         {
             _order = new BattleSpeedVisualOrder();
             AddOrder(_order);
+            _isInitializing = false;
         }
 
         public override string StringId => "dyc_set_speed";
-        public override string IconId => "order_movement_charge";
-        public override bool IsSoloOrder => true;
+        public override string IconId => _order.IconId;
+        public override bool IsSoloOrder => !_isInitializing;
 
         public override TextObject GetName(OrderController orderController) => _order.GetName(orderController);
     }
