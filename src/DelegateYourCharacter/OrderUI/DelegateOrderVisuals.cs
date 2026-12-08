@@ -227,7 +227,7 @@ namespace DelegateYourCharacter.OrderUI
             AddOrder(new PlayerFormationChoiceVisualOrder(null, null));
 
             int addedFormations = 0;
-            if (playerTeam != null)
+            if (playerTeam != null && playerTeam.IsValid)
             {
                 List<Formation> regularFormations = new List<Formation>();
                 foreach (Formation formation in playerTeam.FormationsIncludingEmpty)

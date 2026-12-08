@@ -743,7 +743,12 @@ namespace DelegateYourCharacter.Behaviors
             if (Mission?.Agents == null)
                 return false;
 
-            Team playerTeam = referenceAgent?.Team ?? Mission.PlayerTeam;
+            bool hasActiveRef = referenceAgent != null && referenceAgent.IsActive();
+            Team playerTeam = (referenceAgent?.Team != null && referenceAgent.Team.IsValid)
+                ? referenceAgent.Team
+                : Mission.PlayerTeam;
+            bool hasValidPlayerTeam = playerTeam != null && playerTeam.IsValid;
+
             foreach (Agent agent in Mission.Agents)
             {
                 if (agent == null ||
@@ -755,10 +760,10 @@ namespace DelegateYourCharacter.Behaviors
                     continue;
                 }
 
-                if (referenceAgent != null && agent.IsEnemyOf(referenceAgent))
+                if (hasActiveRef && agent.IsEnemyOf(referenceAgent))
                     return true;
 
-                if (playerTeam != null && agent.Team != null && agent.Team.IsEnemyOf(playerTeam))
+                if (hasValidPlayerTeam && agent.Team != null && agent.Team.IsValid && agent.Team.IsEnemyOf(playerTeam))
                     return true;
             }
 
@@ -771,14 +776,15 @@ namespace DelegateYourCharacter.Behaviors
                    Mission.CombatType == Mission.MissionCombatType.ArenaCombat ||
                    _isTournamentMission ||
                    Mission.Mode == MissionMode.Duel ||
-                   playerTeam == null;
+                   playerTeam == null ||
+                   !playerTeam.IsValid;
         }
 
         private void CapturePreBattleFormation()
         {
             Team playerTeam = Mission?.PlayerTeam;
             Agent mainAgent = Mission?.MainAgent;
-            if (playerTeam == null || mainAgent == null)
+            if (playerTeam == null || !playerTeam.IsValid || mainAgent == null)
                 return;
 
             if (TryCaptureCaptainFormation(playerTeam, mainAgent))
