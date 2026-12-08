@@ -43,9 +43,26 @@ namespace DelegateYourCharacter.Settings
         public Dropdown<string> ToggleAIControlKey { get; set; } =
             new Dropdown<string>(KeyBindingHelper.GetKeyList(), KeyBindingHelper.GetDefaultIndex("F10"));
 
+        [SettingPropertyDropdown(
+            "Player Formation Menu Key",
+            Order = 2,
+            RequireRestart = false,
+            HintText = "Hotkey used in battle to open the manual player formation selection menu (F12 by default).")]
+        [SettingPropertyGroup("General", GroupOrder = 0)]
+        public Dropdown<string> FormationMenuKey { get; set; } =
+            new Dropdown<string>(KeyBindingHelper.GetKeyList(), KeyBindingHelper.GetDefaultIndex("F12"));
+
+        [SettingPropertyBool(
+            "Show Buttons In Order Menu",
+            Order = 3,
+            RequireRestart = false,
+            HintText = "Show Delegate (F10), Battle Speed (F11), and Player Role (F12) buttons inside the native battle order menu.")]
+        [SettingPropertyGroup("General", GroupOrder = 0)]
+        public bool ShowInOrderMenu { get; set; } = true;
+
         [SettingPropertyBool(
             "Disable Delegate Command On Return",
-            Order = 2,
+            Order = 4,
             RequireRestart = false,
             HintText = "If enabled, turns off Delegate Command on formations delegated by this mod when retaking manual control. Disabled by default so formations keep fighting instead of standing still.")]
         [SettingPropertyGroup("General", GroupOrder = 0)]
@@ -53,7 +70,7 @@ namespace DelegateYourCharacter.Settings
 
         [SettingPropertyBool(
             "Maximize Player AI Intelligence",
-            Order = 3,
+            Order = 5,
             RequireRestart = false,
             HintText = "Sets your character's native combat AI level and difficulty modifier to the maximum possible (1.0 / Challenging) while AI control is active. Only affects your character.")]
         [SettingPropertyGroup("General", GroupOrder = 0)]
@@ -61,7 +78,7 @@ namespace DelegateYourCharacter.Settings
 
         [SettingPropertyBool(
             "Show Status Messages",
-            Order = 4,
+            Order = 6,
             RequireRestart = false,
             HintText = "Display brief status notifications in the battle log when toggling AI control or battle speed.")]
         [SettingPropertyGroup("General", GroupOrder = 0)]

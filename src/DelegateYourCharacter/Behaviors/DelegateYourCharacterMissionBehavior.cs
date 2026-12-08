@@ -22,10 +22,14 @@ namespace DelegateYourCharacter.Behaviors
 
         private static Agent _activeDelegatedAgent;
 
+        public static DelegateYourCharacterMissionBehavior Current { get; private set; }
+
         public static bool IsDelegatedPlayerAgent(Agent agent)
         {
             return agent != null && ReferenceEquals(agent, _activeDelegatedAgent);
         }
+
+        public bool IsPlayerDelegated => _isPlayerDelegated;
 
         private Agent _playerAgent;
         private bool _isPlayerDelegated;
@@ -34,6 +38,8 @@ namespace DelegateYourCharacter.Behaviors
         private Formation _preBattleAssignedFormation;
         private Formation _originalFormationBeforeDelegate;
         private bool _wasCaptainBeforeDelegate;
+        private Formation _battleFormationOverride;
+        private FormationClass? _battleFormationClassOverride;
         private readonly HashSet<Formation> _formationsDelegatedByMod = new HashSet<Formation>();
 
         private bool _tournamentChecked;
@@ -45,9 +51,16 @@ namespace DelegateYourCharacter.Behaviors
 
         public override MissionBehaviorType BehaviorType => MissionBehaviorType.Other;
 
+        public override void OnBehaviorInitialize()
+        {
+            base.OnBehaviorInitialize();
+            Current = this;
+        }
+
         public override void AfterStart()
         {
             base.AfterStart();
+            Current = this;
             DetectTournamentMission();
 
             if (Mission != null && Mission.Mode == MissionMode.Deployment)
@@ -226,63 +239,204 @@ namespace DelegateYourCharacter.Behaviors
             if (KeyBindingHelper.TryParseKey(settings.ToggleAIControlKey?.SelectedValue, out InputKey aiKey) &&
                 Input.IsKeyPressed(aiKey))
             {
-                if (_isPlayerDelegated)
-                {
-                    _tournamentKeepDelegated = false;
-                    DisablePlayerDelegation(settings, isManual: true);
-                }
-                else if (!combatAllowed)
-                {
-                    if (settings.ShowStatusMessages)
-                    {
-                        DisplayMessage("[Delegate Your Character] No active enemies in scene", RestoreColor);
-                    }
-                }
-                else
-                {
-                    if (_isTournamentMission && settings.PersistAcrossTournamentRounds)
-                    {
-                        _tournamentKeepDelegated = true;
-                        _lastAutoResumedAgent = currentMain;
-                    }
-
-                    EnablePlayerDelegation(settings, isAutoResume: false);
-                }
+                HandleToggleDelegationInput(settings, currentMain, combatAllowed);
+                OrderMenuPatch.RefreshCustomOrderStates();
             }
 
             if (KeyBindingHelper.TryParseKey(settings.ToggleBattleSpeedKey?.SelectedValue, out InputKey speedKey) &&
                 Input.IsKeyPressed(speedKey))
             {
-                if (BattleSpeedController.IsActive)
+                HandleToggleSpeedInput(settings, combatAllowed);
+                OrderMenuPatch.RefreshCustomOrderStates();
+            }
+
+            if (KeyBindingHelper.TryParseKey(settings.FormationMenuKey?.SelectedValue, out InputKey formMenuKey) &&
+                Input.IsKeyPressed(formMenuKey))
+            {
+                Team playerTeam = currentMain?.Team ?? Mission.PlayerTeam;
+                if (IsNoFormationCombat(playerTeam))
                 {
-                    _tournamentKeepSpeed = false;
-                    BattleSpeedController.Disable(Mission);
                     if (settings.ShowStatusMessages)
                     {
-                        DisplayMessage("[Delegate Your Character] Battle Speed: 1.0x (Normal)", SpeedColor);
-                    }
-                }
-                else if (!combatAllowed)
-                {
-                    if (settings.ShowStatusMessages)
-                    {
-                        DisplayMessage("[Delegate Your Character] No active enemies in scene", RestoreColor);
+                        DisplayMessage("[Delegate Your Character] No formations available in this battle", RestoreColor);
                     }
                 }
                 else
                 {
-                    if (_isTournamentMission && settings.PersistAcrossTournamentRounds)
-                    {
-                        _tournamentKeepSpeed = true;
-                    }
+                    OrderMenuPatch.ToggleFormationSubmenu();
+                }
+            }
+        }
 
-                    BattleSpeedController.Enable(Mission, settings.BattleSpeedMultiplier);
-                    if (settings.ShowStatusMessages)
+        public bool CanUseCombatControls()
+        {
+            if (Mission == null || Mission.IsMissionEnding || Mission.MissionEnded)
+                return false;
+
+            DelegateYourCharacterSettings settings = DelegateYourCharacterSettings.Instance;
+            if (settings == null || !settings.EnableMod || !IsCombatModeActive())
+                return false;
+
+            Agent enemyRef = (_isPlayerDelegated && _playerAgent != null && _playerAgent.IsActive())
+                ? _playerAgent
+                : Mission.MainAgent;
+
+            return !settings.RequireActiveEnemies || HasActiveEnemiesInScene(enemyRef);
+        }
+
+        public void ToggleDelegationFromUI()
+        {
+            DelegateYourCharacterSettings settings = DelegateYourCharacterSettings.Instance;
+            if (settings == null || !settings.EnableMod)
+                return;
+
+            Agent currentMain = Mission?.MainAgent;
+            bool combatAllowed = CanUseCombatControls();
+            HandleToggleDelegationInput(settings, currentMain, combatAllowed);
+            OrderMenuPatch.RefreshCustomOrderStates();
+        }
+
+        public void ToggleSpeedFromUI()
+        {
+            DelegateYourCharacterSettings settings = DelegateYourCharacterSettings.Instance;
+            if (settings == null || !settings.EnableMod)
+                return;
+
+            bool combatAllowed = CanUseCombatControls();
+            HandleToggleSpeedInput(settings, combatAllowed);
+            OrderMenuPatch.RefreshCustomOrderStates();
+        }
+
+        public void SelectManualFormationFromUI(Formation formation, FormationClass? fallbackClass)
+        {
+            _battleFormationOverride = formation;
+            _battleFormationClassOverride = fallbackClass;
+
+            DelegateYourCharacterSettings settings = DelegateYourCharacterSettings.Instance;
+            if (_isPlayerDelegated && _playerAgent != null && _playerAgent.IsActive())
+            {
+                Team playerTeam = _playerAgent.Team ?? Mission?.PlayerTeam;
+                if (playerTeam != null && !IsNoFormationCombat(playerTeam))
+                {
+                    Formation targetFormation = ResolveTargetFormation(playerTeam, _playerAgent, settings, out _);
+                    ApplyFormationToDelegatedAgent(playerTeam, targetFormation);
+
+                    _playerAgent.ResetEnemyCaches();
+                    _playerAgent.InvalidateTargetAgent();
+                    _playerAgent.ForceAiBehaviorSelection();
+
+                    if (settings != null && settings.ShowStatusMessages)
                     {
-                        DisplayMessage(
-                            $"[Delegate Your Character] Battle Speed: {BattleSpeedController.CurrentMultiplier:0.0}x",
-                            SpeedColor);
+                        string label = targetFormation != null
+                            ? FormationResolver.FormatClassName(targetFormation.RepresentativeClass)
+                            : "Free";
+                        DisplayMessage($"[Delegate Your Character] Formation -> {label}", InfoColor);
                     }
+                }
+            }
+            else if (settings != null && settings.ShowStatusMessages)
+            {
+                if (formation == null && !fallbackClass.HasValue)
+                {
+                    DisplayMessage("[Delegate Your Character] Target formation -> Auto", InfoColor);
+                }
+                else
+                {
+                    string label = formation != null
+                        ? FormationResolver.FormatClassName(formation.RepresentativeClass)
+                        : FormationResolver.FormatClassName(fallbackClass.Value);
+                    string aiKey = settings.ToggleAIControlKey?.SelectedValue ?? "F10";
+                    DisplayMessage(
+                        $"[Delegate Your Character] Target formation -> {label} (press {aiKey} to delegate)",
+                        InfoColor);
+                }
+            }
+
+            OrderMenuPatch.RefreshCustomOrderStates();
+        }
+
+        public bool IsSelectedFormationChoice(Formation formation, FormationClass? fallbackClass)
+        {
+            if (formation == null && !fallbackClass.HasValue)
+                return _battleFormationOverride == null && !_battleFormationClassOverride.HasValue;
+
+            if (formation != null)
+                return _battleFormationOverride == formation;
+
+            return _battleFormationOverride == null && _battleFormationClassOverride == fallbackClass;
+        }
+
+        public string GetFormationMenuButtonLabel()
+        {
+            if (_battleFormationOverride != null)
+                return $"Role: {FormationResolver.FormatClassName(_battleFormationOverride.RepresentativeClass)}";
+
+            if (_battleFormationClassOverride.HasValue)
+                return $"Role: {FormationResolver.FormatClassName(_battleFormationClassOverride.Value)}";
+
+            return "Player Role";
+        }
+
+        private void HandleToggleDelegationInput(
+            DelegateYourCharacterSettings settings,
+            Agent currentMain,
+            bool combatAllowed)
+        {
+            if (_isPlayerDelegated)
+            {
+                _tournamentKeepDelegated = false;
+                DisablePlayerDelegation(settings, isManual: true);
+            }
+            else if (!combatAllowed)
+            {
+                if (settings.ShowStatusMessages)
+                {
+                    DisplayMessage("[Delegate Your Character] No active enemies in scene", RestoreColor);
+                }
+            }
+            else
+            {
+                if (_isTournamentMission && settings.PersistAcrossTournamentRounds)
+                {
+                    _tournamentKeepDelegated = true;
+                    _lastAutoResumedAgent = currentMain;
+                }
+
+                EnablePlayerDelegation(settings, isAutoResume: false);
+            }
+        }
+
+        private void HandleToggleSpeedInput(DelegateYourCharacterSettings settings, bool combatAllowed)
+        {
+            if (BattleSpeedController.IsActive)
+            {
+                _tournamentKeepSpeed = false;
+                BattleSpeedController.Disable(Mission);
+                if (settings.ShowStatusMessages)
+                {
+                    DisplayMessage("[Delegate Your Character] Battle Speed: 1.0x (Normal)", SpeedColor);
+                }
+            }
+            else if (!combatAllowed)
+            {
+                if (settings.ShowStatusMessages)
+                {
+                    DisplayMessage("[Delegate Your Character] No active enemies in scene", RestoreColor);
+                }
+            }
+            else
+            {
+                if (_isTournamentMission && settings.PersistAcrossTournamentRounds)
+                {
+                    _tournamentKeepSpeed = true;
+                }
+
+                BattleSpeedController.Enable(Mission, settings.BattleSpeedMultiplier);
+                if (settings.ShowStatusMessages)
+                {
+                    DisplayMessage(
+                        $"[Delegate Your Character] Battle Speed: {BattleSpeedController.CurrentMultiplier:0.0}x",
+                        SpeedColor);
                 }
             }
         }
@@ -336,50 +490,8 @@ namespace DelegateYourCharacter.Behaviors
                 if (_preBattleAssignedFormation == null)
                     TryCaptureCaptainFormation(playerTeam, mainAgent);
 
-                Formation targetFormation = FormationResolver.ResolveFormation(
-                    playerTeam,
-                    mainAgent,
-                    _preBattleAssignedFormation,
-                    settings,
-                    out reason);
-
-                _playerAgent.SetDetachableFromFormation(true);
-
-                if (targetFormation != null && _playerAgent.Formation != targetFormation)
-                {
-                    _playerAgent.Formation = targetFormation;
-                }
-
-                if (playerTeam.HasTeamAi)
-                {
-                    ActivateDelegateCommandForAllFormations(playerTeam, targetFormation);
-
-                    if (targetFormation != null && targetFormation.AI != null && !targetFormation.IsAIControlled)
-                    {
-                        _formationsDelegatedByMod.Add(targetFormation);
-                        targetFormation.SetControlledByAI(true, false);
-                    }
-                }
-                else if (playerTeam.PlayerOrderController != null && (playerTeam.IsPlayerGeneral || playerTeam.IsPlayerSergeant))
-                {
-                    playerTeam.PlayerOrderController.SelectAllFormations(false);
-                    playerTeam.PlayerOrderController.SetOrder(OrderType.Charge);
-                }
-
-                if (targetFormation != null)
-                {
-                    _playerAgent.HumanAIComponent?.RefreshBehaviorValues(
-                        targetFormation.GetReadonlyMovementOrderReference().OrderEnum,
-                        targetFormation.ArrangementOrder.OrderEnum);
-                    _playerAgent.SetFiringOrder(targetFormation.FiringOrder.OrderEnum);
-                    _playerAgent.SetRidingOrder(targetFormation.RidingOrder.OrderEnum);
-
-                    if (targetFormation.TargetFormation != null)
-                        _playerAgent.SetTargetFormationIndex(targetFormation.TargetFormation.Index);
-
-                    _playerAgent.UpdateFormationOrders();
-                    _playerAgent.ForceUpdateCachedAndFormationValues(false, false);
-                }
+                Formation targetFormation = ResolveTargetFormation(playerTeam, mainAgent, settings, out reason);
+                ApplyFormationToDelegatedAgent(playerTeam, targetFormation);
 
                 statusLabel = targetFormation != null
                     ? FormationResolver.FormatClassName(targetFormation.RepresentativeClass)
@@ -401,10 +513,80 @@ namespace DelegateYourCharacter.Behaviors
             _playerAgent.ForceAiBehaviorSelection();
 
             EnsureCameraFollowsPlayer(_playerAgent);
+            OrderMenuPatch.RefreshCustomOrderStates();
 
             if (settings.ShowStatusMessages)
             {
                 DisplayMessage($"[Delegate Your Character] ON -> {statusLabel} [{reason}]", InfoColor);
+            }
+        }
+
+        private Formation ResolveTargetFormation(
+            Team playerTeam,
+            Agent agent,
+            DelegateYourCharacterSettings settings,
+            out string reason)
+        {
+            if (_battleFormationOverride != null &&
+                _battleFormationOverride.Team == playerTeam &&
+                _battleFormationOverride.CountOfUnits > 0)
+            {
+                reason = "Manual Menu";
+                return _battleFormationOverride;
+            }
+
+            if (_battleFormationClassOverride.HasValue)
+            {
+                reason = $"Manual Menu ({FormationResolver.FormatClassName(_battleFormationClassOverride.Value)})";
+                return FormationResolver.FindBestMatchingFormation(playerTeam, _battleFormationClassOverride.Value);
+            }
+
+            return FormationResolver.ResolveFormation(
+                playerTeam,
+                agent,
+                _preBattleAssignedFormation,
+                settings,
+                out reason);
+        }
+
+        private void ApplyFormationToDelegatedAgent(Team playerTeam, Formation targetFormation)
+        {
+            _playerAgent.SetDetachableFromFormation(true);
+
+            if (targetFormation != null && _playerAgent.Formation != targetFormation)
+            {
+                _playerAgent.Formation = targetFormation;
+            }
+
+            if (playerTeam.HasTeamAi)
+            {
+                ActivateDelegateCommandForAllFormations(playerTeam, targetFormation);
+
+                if (targetFormation != null && targetFormation.AI != null && !targetFormation.IsAIControlled)
+                {
+                    _formationsDelegatedByMod.Add(targetFormation);
+                    targetFormation.SetControlledByAI(true, false);
+                }
+            }
+            else if (playerTeam.PlayerOrderController != null && (playerTeam.IsPlayerGeneral || playerTeam.IsPlayerSergeant))
+            {
+                playerTeam.PlayerOrderController.SelectAllFormations(false);
+                playerTeam.PlayerOrderController.SetOrder(OrderType.Charge);
+            }
+
+            if (targetFormation != null)
+            {
+                _playerAgent.HumanAIComponent?.RefreshBehaviorValues(
+                    targetFormation.GetReadonlyMovementOrderReference().OrderEnum,
+                    targetFormation.ArrangementOrder.OrderEnum);
+                _playerAgent.SetFiringOrder(targetFormation.FiringOrder.OrderEnum);
+                _playerAgent.SetRidingOrder(targetFormation.RidingOrder.OrderEnum);
+
+                if (targetFormation.TargetFormation != null)
+                    _playerAgent.SetTargetFormationIndex(targetFormation.TargetFormation.Index);
+
+                _playerAgent.UpdateFormationOrders();
+                _playerAgent.ForceUpdateCachedAndFormationValues(false, false);
             }
         }
 
@@ -450,6 +632,8 @@ namespace DelegateYourCharacter.Behaviors
                 BattleSpeedController.Disable(Mission);
                 _tournamentKeepSpeed = false;
             }
+
+            OrderMenuPatch.RefreshCustomOrderStates();
 
             if (settings != null && settings.ShowStatusMessages)
             {
@@ -631,7 +815,9 @@ namespace DelegateYourCharacter.Behaviors
             if (!(ScreenManager.TopScreen is MissionScreen missionScreen))
                 return false;
 
-            return ScreenManager.FocusedLayer == null || ScreenManager.FocusedLayer == missionScreen.SceneLayer;
+            return ScreenManager.FocusedLayer == null ||
+                   ScreenManager.FocusedLayer == missionScreen.SceneLayer ||
+                   OrderMenuPatch.IsOrderMenuOpenAndNotTransferring();
         }
 
         private static void EnsureCameraFollowsPlayer(Agent agent)
@@ -668,10 +854,14 @@ namespace DelegateYourCharacter.Behaviors
             BattleSpeedController.Reset(Mission);
             _isPlayerDelegated = false;
             _activeDelegatedAgent = null;
+            if (ReferenceEquals(Current, this))
+                Current = null;
             _playerAgent = null;
             _preBattleAssignedFormation = null;
             _originalFormationBeforeDelegate = null;
             _wasCaptainBeforeDelegate = false;
+            _battleFormationOverride = null;
+            _battleFormationClassOverride = null;
             _formationsDelegatedByMod.Clear();
             _tournamentChecked = false;
             _isTournamentMission = false;
