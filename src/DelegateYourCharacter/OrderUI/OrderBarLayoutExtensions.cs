@@ -11,7 +11,7 @@ using PrefabSetAttr = Bannerlord.UIExtenderEx.Prefabs2.PrefabExtensionSetAttribu
 namespace DelegateYourCharacter.OrderUI
 {
     [PrefabExtension("OrderBar", "descendant::ListPanel[@DataSource='{OrderSets}']")]
-    internal sealed class OrderBarListLayoutPatch : PrefabSetAttr
+    public sealed class OrderBarListLayoutPatch : PrefabSetAttr
     {
         public override List<Attribute> Attributes => new List<Attribute>
         {
@@ -21,7 +21,7 @@ namespace DelegateYourCharacter.OrderUI
     }
 
     [PrefabExtension("OrderBar", "descendant::ListPanel[@DataSource='{OrderSets}']/ItemTemplate/OrderSetBar")]
-    internal sealed class OrderBarItemSpacingPatch : PrefabSetAttr
+    public sealed class OrderBarItemSpacingPatch : PrefabSetAttr
     {
         public override List<Attribute> Attributes => new List<Attribute>
         {
@@ -30,7 +30,7 @@ namespace DelegateYourCharacter.OrderUI
     }
 
     [PrefabExtension("OrderSetBar", "descendant::Widget[@MarginLeft='115']")]
-    internal sealed class OrderSetBarSubmenuPatch : CustomPatch<XmlNode>
+    public sealed class OrderSetBarSubmenuPatch : CustomPatch<XmlNode>
     {
         public override string Id => "DelegateYourCharacter_OrderSetBarSubmenu";
 
@@ -51,22 +51,30 @@ namespace DelegateYourCharacter.OrderUI
     }
 
     [ViewModelMixin]
-    internal sealed class OrderSetVMMixin : BaseViewModelMixin<OrderSetVM>
+    public sealed class OrderSetVMMixin : BaseViewModelMixin<OrderSetVM>
     {
         public OrderSetVMMixin(OrderSetVM vm) : base(vm)
         {
         }
 
         [DataSourceProperty]
-        public bool IsSelectedTop =>
-            ViewModel != null &&
-            ViewModel.IsSelected &&
-            !(ViewModel.OrderSet is PlayerFormationVisualOrderSet);
+        public bool IsSelectedTop
+        {
+            get =>
+                ViewModel != null &&
+                ViewModel.IsSelected &&
+                !(ViewModel.OrderSet is PlayerFormationVisualOrderSet);
+            set { }
+        }
 
         [DataSourceProperty]
-        public bool IsSelectedBottom =>
-            ViewModel != null &&
-            ViewModel.IsSelected &&
-            ViewModel.OrderSet is PlayerFormationVisualOrderSet;
+        public bool IsSelectedBottom
+        {
+            get =>
+                ViewModel != null &&
+                ViewModel.IsSelected &&
+                ViewModel.OrderSet is PlayerFormationVisualOrderSet;
+            set { }
+        }
     }
 }

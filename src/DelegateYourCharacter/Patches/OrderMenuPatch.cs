@@ -1,9 +1,9 @@
 using System;
-using System.Reflection;
 using DelegateYourCharacter.Behaviors;
 using DelegateYourCharacter.OrderUI;
 using DelegateYourCharacter.Settings;
 using HarmonyLib;
+using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.MountAndBlade.ViewModelCollection.Input;
@@ -14,15 +14,11 @@ namespace DelegateYourCharacter.Patches
 {
     internal static class OrderMenuPatch
     {
-        private static readonly MethodInfo UpdateOrderShortcutsMethod =
-            AccessTools.Method(typeof(MissionOrderVM), "UpdateOrderShortcuts");
-
         private static MissionOrderVM _activeOrderVM;
         private static OrderSetVM _delegateOrderSetVM;
         private static OrderSetVM _speedOrderSetVM;
         private static OrderSetVM _formationOrderSetVM;
         private static PlayerFormationVisualOrderSet _formationVisualOrderSet;
-        private static bool _updatingShortcuts;
 
         public static bool IsOrderMenuOpenAndNotTransferring()
         {
@@ -33,36 +29,53 @@ namespace DelegateYourCharacter.Patches
 
         public static void RefreshCustomOrderStates()
         {
-            _delegateOrderSetVM?.RefreshState();
-            _speedOrderSetVM?.RefreshState();
-            _formationOrderSetVM?.RefreshState();
-            _formationOrderSetVM?.RefreshOrderStates();
+            try
+            {
+                _delegateOrderSetVM?.RefreshState();
+                _speedOrderSetVM?.RefreshState();
+                _formationOrderSetVM?.RefreshState();
+                _formationOrderSetVM?.RefreshOrderStates();
+            }
+            catch (Exception ex)
+            {
+                Debug.Print($"[DelegateYourCharacter] Error in RefreshCustomOrderStates: {ex}", 0, Debug.DebugColor.Red);
+            }
         }
 
         public static bool ToggleFormationSubmenu()
         {
-            if (_activeOrderVM == null || _formationOrderSetVM == null)
-                return false;
-
-            if (_activeOrderVM.IsToggleOrderShown && _activeOrderVM.SelectedOrderSet == _formationOrderSetVM)
+            try
             {
-                _formationOrderSetVM.ExecuteDeSelect();
-                _activeOrderVM.TryCloseToggleOrder(false);
+                if (_activeOrderVM == null)
+                    return false;
+
+                if (_activeOrderVM.IsToggleOrderShown &&
+                    _formationOrderSetVM != null &&
+                    _activeOrderVM.SelectedOrderSet == _formationOrderSetVM)
+                {
+                    _formationOrderSetVM.ExecuteDeSelect();
+                    _activeOrderVM.TryCloseToggleOrder(false);
+                    return true;
+                }
+
+                if (!_activeOrderVM.IsToggleOrderShown)
+                    _activeOrderVM.OpenToggleOrder(false, false);
+
+                if (_formationOrderSetVM == null)
+                    return false;
+
+                if (_activeOrderVM.SelectedOrderSet != null && _activeOrderVM.SelectedOrderSet != _formationOrderSetVM)
+                    _activeOrderVM.SelectedOrderSet.ExecuteDeSelect();
+
+                _activeOrderVM.TrySelectOrderSet(_formationOrderSetVM);
+                RefreshCustomOrderStates();
                 return true;
             }
-
-            _formationVisualOrderSet?.RebuildOrders(Mission.Current?.PlayerTeam);
-            _formationOrderSetVM.RefreshOrders();
-
-            if (!_activeOrderVM.IsToggleOrderShown)
-                _activeOrderVM.OpenToggleOrder(false, false);
-
-            if (_activeOrderVM.SelectedOrderSet != null && _activeOrderVM.SelectedOrderSet != _formationOrderSetVM)
-                _activeOrderVM.SelectedOrderSet.ExecuteDeSelect();
-
-            _activeOrderVM.TrySelectOrderSet(_formationOrderSetVM);
-            RefreshCustomOrderStates();
-            return true;
+            catch (Exception ex)
+            {
+                Debug.Print($"[DelegateYourCharacter] Error in ToggleFormationSubmenu: {ex}", 0, Debug.DebugColor.Red);
+                return false;
+            }
         }
 
         private static void ApplyCustomShortcuts(MissionOrderVM vm)
@@ -91,27 +104,43 @@ namespace DelegateYourCharacter.Patches
             if (orderSetVM == null)
                 return;
 
+            string keyText = string.IsNullOrWhiteSpace(configuredKey) ? fallbackKey : configuredKey.Trim();
+
             if (!showShortcut)
             {
-                orderSetVM.SetShortcutKey(null);
+                if (orderSetVM.ShortcutKey != null)
+                {
+                    orderSetVM.ShortcutKey.SetForcedVisibility(false);
+                }
+                else
+                {
+                    InputKeyItemVM hiddenKey = InputKeyItemVM.CreateFromForcedID(keyText, new TextObject(keyText), false);
+                    hiddenKey?.SetForcedVisibility(false);
+                    orderSetVM.SetShortcutKey(hiddenKey);
+                }
+
                 orderSetVM.UpdateCanUseShortcuts(canUseShortcuts);
                 return;
             }
 
-            string keyText = string.IsNullOrWhiteSpace(configuredKey) ? fallbackKey : configuredKey.Trim();
             InputKeyItemVM keyItem = InputKeyItemVM.CreateFromForcedID(keyText, new TextObject(keyText), false);
             keyItem?.SetForcedVisibility(true);
             orderSetVM.SetShortcutKey(keyItem);
             orderSetVM.UpdateCanUseShortcuts(canUseShortcuts);
         }
 
-        private static void ClearReferences()
+        private static void ClearCustomOrderSets()
         {
-            _activeOrderVM = null;
             _delegateOrderSetVM = null;
             _speedOrderSetVM = null;
             _formationOrderSetVM = null;
             _formationVisualOrderSet = null;
+        }
+
+        private static void ClearReferences()
+        {
+            _activeOrderVM = null;
+            ClearCustomOrderSets();
         }
 
         [HarmonyPatch(typeof(VisualOrder), nameof(VisualOrder.GetActiveState))]
@@ -119,9 +148,16 @@ namespace DelegateYourCharacter.Patches
         {
             private static void Postfix(VisualOrder __instance, ref OrderState __result)
             {
-                if (__instance is ICustomStateVisualOrder custom)
+                try
                 {
-                    __result = custom.GetCustomActiveState();
+                    if (__instance is ICustomStateVisualOrder custom)
+                    {
+                        __result = custom.GetCustomActiveState();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.Print($"[DelegateYourCharacter] Error in VisualOrderGetActiveStatePatch: {ex}", 0, Debug.DebugColor.Red);
                 }
             }
         }
@@ -131,50 +167,77 @@ namespace DelegateYourCharacter.Patches
         {
             private static void Postfix(OrderSetVM __instance)
             {
-                if (__instance == null)
-                    return;
+                try
+                {
+                    if (__instance == null)
+                        return;
 
-                __instance.OnPropertyChanged("IsSelectedTop");
-                __instance.OnPropertyChanged("IsSelectedBottom");
+                    bool isFormation = __instance.OrderSet is PlayerFormationVisualOrderSet;
+                    __instance.OnPropertyChangedWithValue(__instance.IsSelected && !isFormation, "IsSelectedTop");
+                    __instance.OnPropertyChangedWithValue(__instance.IsSelected && isFormation, "IsSelectedBottom");
+                }
+                catch (Exception ex)
+                {
+                    Debug.Print($"[DelegateYourCharacter] Error in OrderSetVMOnSelectedStateChangedPatch: {ex}", 0, Debug.DebugColor.Red);
+                }
             }
         }
 
         [HarmonyPatch(typeof(MissionOrderVM), "PopulateOrderSets")]
         private static class MissionOrderVMPopulateOrderSetsPatch
         {
+            private static void Prefix()
+            {
+                try
+                {
+                    ClearCustomOrderSets();
+                }
+                catch (Exception ex)
+                {
+                    Debug.Print($"[DelegateYourCharacter] Error in MissionOrderVMPopulateOrderSetsPatch.Prefix: {ex}", 0, Debug.DebugColor.Red);
+                }
+            }
+
             private static void Postfix(MissionOrderVM __instance)
             {
-                ClearReferences();
-                _activeOrderVM = __instance;
+                try
+                {
+                    ClearReferences();
+                    _activeOrderVM = __instance;
 
-                if (__instance == null)
-                    return;
+                    if (__instance == null)
+                        return;
 
-                DelegateYourCharacterSettings settings = DelegateYourCharacterSettings.Instance;
-                if (settings == null || !settings.EnableMod || !settings.ShowInOrderMenu)
-                    return;
+                    DelegateYourCharacterSettings settings = DelegateYourCharacterSettings.Instance;
+                    if (settings == null || !settings.EnableMod || !settings.ShowInOrderMenu)
+                        return;
 
-                if (DelegateYourCharacterMissionBehavior.Current == null)
-                    return;
+                    if (DelegateYourCharacterMissionBehavior.Current == null)
+                        return;
 
-                OrderController orderController = __instance.OrderController;
-                if (orderController == null)
-                    return;
+                    OrderController orderController = __instance.OrderController;
+                    if (orderController == null)
+                        return;
 
-                _delegateOrderSetVM = new OrderSetVM(orderController, new DelegateCharacterVisualOrderSet());
-                _speedOrderSetVM = new OrderSetVM(orderController, new BattleSpeedVisualOrderSet());
+                    _delegateOrderSetVM = new OrderSetVM(orderController, new DelegateCharacterVisualOrderSet());
+                    _speedOrderSetVM = new OrderSetVM(orderController, new BattleSpeedVisualOrderSet());
 
-                _formationVisualOrderSet = new PlayerFormationVisualOrderSet();
-                _formationVisualOrderSet.RebuildOrders(Mission.Current?.PlayerTeam);
-                _formationOrderSetVM = new OrderSetVM(orderController, _formationVisualOrderSet);
+                    _formationVisualOrderSet = new PlayerFormationVisualOrderSet();
+                    _formationVisualOrderSet.RebuildOrders(Mission.Current?.PlayerTeam);
+                    _formationOrderSetVM = new OrderSetVM(orderController, _formationVisualOrderSet);
 
-                __instance.OrderSets.Add(_delegateOrderSetVM);
-                __instance.OrderSets.Add(_speedOrderSetVM);
-                __instance.OrderSets.Add(_formationOrderSetVM);
-                __instance.HasAnyCascadingOrders = true;
+                    __instance.OrderSets.Add(_delegateOrderSetVM);
+                    __instance.OrderSets.Add(_speedOrderSetVM);
+                    __instance.OrderSets.Add(_formationOrderSetVM);
+                    __instance.HasAnyCascadingOrders = true;
 
-                ApplyCustomShortcuts(__instance);
-                RefreshCustomOrderStates();
+                    ApplyCustomShortcuts(__instance);
+                    RefreshCustomOrderStates();
+                }
+                catch (Exception ex)
+                {
+                    Debug.Print($"[DelegateYourCharacter] Error in MissionOrderVMPopulateOrderSetsPatch.Postfix: {ex}", 0, Debug.DebugColor.Red);
+                }
             }
         }
 
@@ -183,9 +246,22 @@ namespace DelegateYourCharacter.Patches
         {
             private static void Postfix(MissionOrderVM __instance)
             {
-                if (__instance == _activeOrderVM)
+                try
                 {
-                    ApplyCustomShortcuts(__instance);
+                    if (__instance == null)
+                        return;
+
+                    if (_activeOrderVM == null)
+                        _activeOrderVM = __instance;
+
+                    if (__instance == _activeOrderVM)
+                    {
+                        ApplyCustomShortcuts(__instance);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.Print($"[DelegateYourCharacter] Error in MissionOrderVMUpdateOrderShortcutsPatch: {ex}", 0, Debug.DebugColor.Red);
                 }
             }
         }
@@ -195,23 +271,16 @@ namespace DelegateYourCharacter.Patches
         {
             private static void Postfix(MissionOrderVM __instance, OrderSetVM orderSet, bool isSelected)
             {
-                if (_updatingShortcuts || __instance != _activeOrderVM || !isSelected || orderSet != _formationOrderSetVM)
-                    return;
-
-                if (_formationVisualOrderSet == null)
-                    return;
-
-                _updatingShortcuts = true;
                 try
                 {
-                    _formationVisualOrderSet.RebuildOrders(Mission.Current?.PlayerTeam);
-                    _formationOrderSetVM.RefreshOrders();
-                    UpdateOrderShortcutsMethod?.Invoke(__instance, null);
+                    if (__instance != _activeOrderVM || !isSelected || orderSet != _formationOrderSetVM)
+                        return;
+
                     RefreshCustomOrderStates();
                 }
-                finally
+                catch (Exception ex)
                 {
-                    _updatingShortcuts = false;
+                    Debug.Print($"[DelegateYourCharacter] Error in MissionOrderVMOnOrderSetSelectionStateChangedPatch: {ex}", 0, Debug.DebugColor.Red);
                 }
             }
         }
@@ -221,9 +290,16 @@ namespace DelegateYourCharacter.Patches
         {
             private static void Postfix(MissionOrderVM __instance)
             {
-                if (__instance == _activeOrderVM)
+                try
                 {
-                    ClearReferences();
+                    if (__instance == _activeOrderVM)
+                    {
+                        ClearReferences();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.Print($"[DelegateYourCharacter] Error in MissionOrderVMOnFinalizePatch: {ex}", 0, Debug.DebugColor.Red);
                 }
             }
         }
