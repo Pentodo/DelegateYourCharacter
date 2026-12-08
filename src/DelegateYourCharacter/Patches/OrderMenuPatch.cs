@@ -31,10 +31,9 @@ namespace DelegateYourCharacter.Patches
         {
             try
             {
-                _delegateOrderSetVM?.RefreshState();
-                _speedOrderSetVM?.RefreshState();
-                _formationOrderSetVM?.RefreshState();
+                _delegateOrderSetVM?.RefreshOrderStates();
                 _formationOrderSetVM?.RefreshOrderStates();
+                _speedOrderSetVM?.RefreshOrderStates();
             }
             catch (Exception ex)
             {

@@ -29,8 +29,8 @@ namespace DelegateYourCharacter.OrderUI
         public override TextObject GetName(OrderController orderController)
         {
             return DelegateYourCharacterMissionBehavior.Current?.IsPlayerDelegated == true
-                ? new TextObject("Delegate On")
-                : new TextObject("Delegate");
+                ? new TextObject("Delegate Character On")
+                : new TextObject("Delegate Character Off");
         }
 
         public override bool IsTargeted() => false;
@@ -126,6 +126,8 @@ namespace DelegateYourCharacter.OrderUI
 
     internal sealed class PlayerFormationChoiceVisualOrder : VisualOrder, ICustomStateVisualOrder
     {
+        internal const string AutoIconId = "order_toggle_transfer";
+
         private readonly Formation _formation;
         private readonly FormationClass? _fallbackClass;
         private readonly string _iconId;
@@ -150,7 +152,7 @@ namespace DelegateYourCharacter.OrderUI
             }
             else
             {
-                _iconId = "order_toggle_ai";
+                _iconId = AutoIconId;
                 _displayName = "Auto";
             }
         }
@@ -190,7 +192,7 @@ namespace DelegateYourCharacter.OrderUI
             return "dyc_form_auto";
         }
 
-        private static string GetIconForFormationClass(FormationClass formationClass)
+        internal static string GetIconForFormationClass(FormationClass formationClass)
         {
             switch (formationClass)
             {
@@ -212,7 +214,18 @@ namespace DelegateYourCharacter.OrderUI
     internal sealed class PlayerFormationVisualOrderSet : VisualOrderSet
     {
         public override string StringId => "dyc_set_player_formation";
-        public override string IconId => "order_toggle_transfer";
+
+        public override string IconId
+        {
+            get
+            {
+                FormationClass? selectedClass = DelegateYourCharacterMissionBehavior.Current?.GetSelectedFormationClassForUI();
+                return selectedClass.HasValue
+                    ? PlayerFormationChoiceVisualOrder.GetIconForFormationClass(selectedClass.Value)
+                    : PlayerFormationChoiceVisualOrder.AutoIconId;
+            }
+        }
+
         public override bool IsSoloOrder => false;
 
         public override TextObject GetName(OrderController orderController)

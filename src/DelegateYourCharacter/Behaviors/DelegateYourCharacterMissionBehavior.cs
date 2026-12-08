@@ -366,6 +366,11 @@ namespace DelegateYourCharacter.Behaviors
             return _battleFormationOverride == null && _battleFormationClassOverride == fallbackClass;
         }
 
+        public FormationClass? GetSelectedFormationClassForUI()
+        {
+            return _battleFormationOverride?.RepresentativeClass ?? _battleFormationClassOverride;
+        }
+
         public string GetFormationMenuButtonLabel()
         {
             if (_battleFormationOverride != null)
@@ -374,7 +379,7 @@ namespace DelegateYourCharacter.Behaviors
             if (_battleFormationClassOverride.HasValue)
                 return $"Role: {FormationResolver.FormatClassName(_battleFormationClassOverride.Value)}";
 
-            return "Player Role";
+            return "Role: Auto";
         }
 
         private void HandleToggleDelegationInput(
