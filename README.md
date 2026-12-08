@@ -30,15 +30,15 @@ Install and place these above **Delegate Your Character** in your load order:
 4. [Mod Configuration Menu v5](https://www.nexusmods.com/mountandblade2bannerlord/mods/612) (`Bannerlord.MBOptionScreen`)
 
 ## Installation (Vortex / Manual)
-- **Vortex**: Drag and drop `release\DelegateYourCharacter-v1.2.3.zip` into Vortex's Mods drop zone, install, and enable.
-- **Manual**: Extract `Modules\DelegateYourCharacter` from `DelegateYourCharacter-v1.2.3.zip` into your `<Bannerlord>\Modules\` folder.
+- **Vortex**: Drag and drop `release\DelegateYourCharacter-v1.2.4.zip` into Vortex's Mods drop zone, install, and enable.
+- **Manual**: Extract `Modules\DelegateYourCharacter` from `DelegateYourCharacter-v1.2.4.zip` into your `<Bannerlord>\Modules\` folder.
 
 ## Building from Source
 Run from PowerShell:
 ```powershell
 .\build-release.ps1
 ```
-This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `release\DelegateYourCharacter-v1.2.3.zip`.
+This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `release\DelegateYourCharacter-v1.2.4.zip`.
 
 ---
 

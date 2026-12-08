@@ -219,6 +219,54 @@ namespace DelegateYourCharacter.Patches
             }
         }
 
+        [HarmonyPatch(typeof(MissionOrderVM), "CheckCanBeOpened")]
+        private static class MissionOrderVMCheckCanBeOpenedPatch
+        {
+            private static bool Prefix(MissionOrderVM __instance, bool displayMessage, ref bool __result)
+            {
+                try
+                {
+                    if (DelegateYourCharacterMissionBehavior.Current?.IsPlayerDelegated != true ||
+                        Agent.Main == null ||
+                        !Agent.Main.IsActive())
+                    {
+                        return true;
+                    }
+
+                    Team team = __instance?.Team;
+                    if (team == null ||
+                        !team.HasBots ||
+                        !__instance.PlayerHasAnyTroopUnderThem ||
+                        (!team.IsPlayerGeneral && !team.IsPlayerSergeant))
+                    {
+                        if (displayMessage)
+                        {
+                            InformationManager.DisplayMessage(new InformationMessage(
+                                new TextObject("{=DQvGNQ0g}There isn't any unit under command.").ToString()));
+                        }
+
+                        __result = false;
+                        return false;
+                    }
+
+                    Mission mission = Mission.Current;
+                    if (mission != null && mission.IsMissionEnding)
+                    {
+                        __result = mission.CheckIfBattleInRetreat();
+                        return false;
+                    }
+
+                    __result = true;
+                    return false;
+                }
+                catch (Exception ex)
+                {
+                    Debug.Print($"[DelegateYourCharacter] Error in MissionOrderVMCheckCanBeOpenedPatch: {ex}", 0, Debug.DebugColor.Red);
+                    return true;
+                }
+            }
+        }
+
         [HarmonyPatch(typeof(MissionOrderVM), "PopulateOrderSets")]
         private static class MissionOrderVMPopulateOrderSetsPatch
         {
