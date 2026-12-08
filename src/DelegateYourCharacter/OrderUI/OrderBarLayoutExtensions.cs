@@ -57,13 +57,16 @@ namespace DelegateYourCharacter.OrderUI
         {
         }
 
+        internal static bool UsesBottomSubmenu(OrderSetVM vm) =>
+            vm?.OrderSet is PlayerFormationVisualOrderSet || vm?.OrderSet is BattleSpeedVisualOrderSet;
+
         [DataSourceProperty]
         public bool IsSelectedTop
         {
             get =>
                 ViewModel != null &&
                 ViewModel.IsSelected &&
-                !(ViewModel.OrderSet is PlayerFormationVisualOrderSet);
+                !UsesBottomSubmenu(ViewModel);
             set { }
         }
 
@@ -73,7 +76,7 @@ namespace DelegateYourCharacter.OrderUI
             get =>
                 ViewModel != null &&
                 ViewModel.IsSelected &&
-                ViewModel.OrderSet is PlayerFormationVisualOrderSet;
+                UsesBottomSubmenu(ViewModel);
             set { }
         }
     }

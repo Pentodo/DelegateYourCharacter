@@ -40,13 +40,14 @@ namespace DelegateYourCharacter.Behaviors
         private bool _wasCaptainBeforeDelegate;
         private Formation _battleFormationOverride;
         private FormationClass? _battleFormationClassOverride;
+        private float? _battleSpeedOverride;
+        private float _lastObservedMcmSpeed = -1f;
         private readonly HashSet<Formation> _formationsDelegatedByMod = new HashSet<Formation>();
 
         private bool _tournamentChecked;
         private bool _isTournamentMission;
         private bool _isHideoutMission;
         private bool _tournamentKeepDelegated;
-        private bool _tournamentKeepSpeed;
         private float _tournamentAutoResumeDelay;
         private Agent _lastAutoResumedAgent;
 
@@ -114,7 +115,6 @@ namespace DelegateYourCharacter.Behaviors
             if (settings == null || !settings.EnableMod)
             {
                 _tournamentKeepDelegated = false;
-                _tournamentKeepSpeed = false;
                 if (_isPlayerDelegated)
                     DisablePlayerDelegation(settings, isManual: false);
                 if (BattleSpeedController.IsActive)
@@ -122,10 +122,20 @@ namespace DelegateYourCharacter.Behaviors
                 return;
             }
 
+            if (_lastObservedMcmSpeed < 0f)
+            {
+                _lastObservedMcmSpeed = settings.BattleSpeedMultiplier;
+            }
+            else if (Math.Abs(settings.BattleSpeedMultiplier - _lastObservedMcmSpeed) > 0.01f)
+            {
+                _lastObservedMcmSpeed = settings.BattleSpeedMultiplier;
+                _battleSpeedOverride = null;
+                OrderMenuPatch.RefreshCustomOrderStates();
+            }
+
             if (!IsPersistAcrossPhasesActive(settings))
             {
                 _tournamentKeepDelegated = false;
-                _tournamentKeepSpeed = false;
             }
 
             Agent currentMain = Mission.MainAgent;
@@ -138,16 +148,15 @@ namespace DelegateYourCharacter.Behaviors
 
             if (!combatAllowed)
             {
-                bool preserveForTournament = IsPersistAcrossPhasesActive(settings);
-                bool delegatedWasActive = _isPlayerDelegated;
+                bool preserveForNextPhase = IsPersistAcrossPhasesActive(settings);
 
                 // Allow auto-resume on the next phase even if the same agent keeps fighting (e.g. hideout boss duel)
-                if (preserveForTournament)
+                if (preserveForNextPhase)
                     _lastAutoResumedAgent = null;
 
                 if (_isPlayerDelegated)
                 {
-                    if (!preserveForTournament)
+                    if (!preserveForNextPhase)
                         _tournamentKeepDelegated = false;
 
                     DisablePlayerDelegation(
@@ -155,17 +164,10 @@ namespace DelegateYourCharacter.Behaviors
                         isManual: false,
                         reasonMessage: inCombatMode ? "No active enemies remaining" : null);
                 }
-
-                if (BattleSpeedController.IsActive)
+                else if (BattleSpeedController.IsActive)
                 {
-                    if (!preserveForTournament)
-                        _tournamentKeepSpeed = false;
-
                     BattleSpeedController.Disable(Mission);
-                    if (inCombatMode && settings.ShowStatusMessages && !delegatedWasActive)
-                    {
-                        DisplayMessage("[Delegate Your Character] Battle Speed OFF -> No active enemies remaining", SpeedColor);
-                    }
+                    OrderMenuPatch.RefreshCustomOrderStates();
                 }
 
                 _tournamentAutoResumeDelay = TournamentResumeDelaySeconds;
@@ -185,16 +187,9 @@ namespace DelegateYourCharacter.Behaviors
                 if (!IsPersistAcrossPhasesActive(settings) || (wasDefeated && !_isTournamentMission))
                 {
                     _tournamentKeepDelegated = false;
-                    _tournamentKeepSpeed = false;
                 }
 
                 _tournamentAutoResumeDelay = TournamentResumeDelaySeconds;
-            }
-            else if (!_isPlayerDelegated && BattleSpeedController.IsActive && (currentMain == null || !currentMain.IsActive()))
-            {
-                BattleSpeedController.Disable(Mission);
-                if (!IsPersistAcrossPhasesActive(settings) || !_isTournamentMission)
-                    _tournamentKeepSpeed = false;
                 OrderMenuPatch.RefreshCustomOrderStates();
             }
             else if (_isPlayerDelegated && _playerAgent != null && _playerAgent.IsActive())
@@ -212,9 +207,33 @@ namespace DelegateYourCharacter.Behaviors
                 }
             }
 
+            if (!_isPlayerDelegated)
+            {
+                if (BattleSpeedController.IsActive)
+                {
+                    BattleSpeedController.Disable(Mission);
+                    OrderMenuPatch.RefreshCustomOrderStates();
+                }
+            }
+            else if (combatAllowed && _playerAgent != null && _playerAgent.IsActive())
+            {
+                float configuredSpeed = GetConfiguredSpeedMultiplier(settings);
+                if (configuredSpeed > 1.05f)
+                {
+                    if (BattleSpeedController.IsActive)
+                        BattleSpeedController.UpdateMultiplier(Mission, configuredSpeed);
+                    else
+                        BattleSpeedController.Enable(Mission, configuredSpeed);
+                }
+                else if (BattleSpeedController.IsActive)
+                {
+                    BattleSpeedController.Disable(Mission);
+                }
+            }
+
             if (IsPersistAcrossPhasesActive(settings) &&
                 combatAllowed &&
-                (_tournamentKeepDelegated || _tournamentKeepSpeed) &&
+                _tournamentKeepDelegated &&
                 currentMain != null &&
                 currentMain.IsActive() &&
                 !ReferenceEquals(currentMain, _lastAutoResumedAgent))
@@ -224,29 +243,15 @@ namespace DelegateYourCharacter.Behaviors
                 {
                     _lastAutoResumedAgent = currentMain;
 
-                    if (_tournamentKeepDelegated && !_isPlayerDelegated)
+                    if (!_isPlayerDelegated)
                     {
                         EnablePlayerDelegation(settings, isAutoResume: true);
-                    }
-
-                    if (_tournamentKeepSpeed && !BattleSpeedController.IsActive)
-                    {
-                        BattleSpeedController.Enable(Mission, settings.BattleSpeedMultiplier);
-                        OrderMenuPatch.RefreshCustomOrderStates();
-                        if (settings.ShowStatusMessages)
-                        {
-                            DisplayMessage(
-                                $"[Delegate Your Character] Battle Speed: {BattleSpeedController.CurrentMultiplier:0.0}x (Auto-resumed)",
-                                SpeedColor);
-                        }
                     }
                 }
             }
 
             if (MissionState.Current != null && MissionState.Current.Paused)
                 return;
-
-            BattleSpeedController.UpdateMultiplier(Mission, settings.BattleSpeedMultiplier);
 
             if (!IsGameplayInputActive())
                 return;
@@ -261,8 +266,10 @@ namespace DelegateYourCharacter.Behaviors
             if (KeyBindingHelper.TryParseKey(settings.ToggleBattleSpeedKey?.SelectedValue, out InputKey speedKey) &&
                 Input.IsKeyPressed(speedKey))
             {
-                HandleToggleSpeedInput(settings, combatAllowed);
-                OrderMenuPatch.RefreshCustomOrderStates();
+                if (!OrderMenuPatch.ToggleSpeedSubmenu())
+                {
+                    CycleBattleSpeedPreset(settings);
+                }
             }
 
             if (KeyBindingHelper.TryParseKey(settings.FormationMenuKey?.SelectedValue, out InputKey formMenuKey) &&
@@ -311,15 +318,144 @@ namespace DelegateYourCharacter.Behaviors
             OrderMenuPatch.RefreshCustomOrderStates();
         }
 
-        public void ToggleSpeedFromUI()
+        public static string FormatSpeedMultiplier(float multiplier)
         {
-            DelegateYourCharacterSettings settings = DelegateYourCharacterSettings.Instance;
-            if (settings == null || !settings.EnableMod)
-                return;
+            double rounded = Math.Round(multiplier);
+            if (Math.Abs(multiplier - rounded) < 0.05)
+                return $"{(int)rounded}x";
 
-            bool combatAllowed = CanUseCombatControls();
-            HandleToggleSpeedInput(settings, combatAllowed);
+            return $"{multiplier:0.0}x";
+        }
+
+        public static List<float> GetSpeedPresets(float mcmMultiplier)
+        {
+            List<float> presets = new List<float> { 1.0f, 3.0f, 5.0f, 10.0f };
+            if (!float.IsNaN(mcmMultiplier) && !float.IsInfinity(mcmMultiplier) && mcmMultiplier > 1.05f)
+            {
+                float clamped = Math.Max(1.0f, Math.Min(10.0f, mcmMultiplier));
+                bool alreadyPresent = false;
+                foreach (float preset in presets)
+                {
+                    if (Math.Abs(preset - clamped) < 0.05f)
+                    {
+                        alreadyPresent = true;
+                        break;
+                    }
+                }
+
+                if (!alreadyPresent)
+                {
+                    presets.Add(clamped);
+                    presets.Sort();
+                }
+            }
+
+            return presets;
+        }
+
+        public float GetConfiguredSpeedMultiplier(DelegateYourCharacterSettings settings = null)
+        {
+            settings = settings ?? DelegateYourCharacterSettings.Instance;
+
+            if (_battleSpeedOverride.HasValue)
+                return _battleSpeedOverride.Value;
+
+            if (settings == null || !settings.EnableSpeedOnDelegate)
+                return 1.0f;
+
+            float mcmSpeed = settings.BattleSpeedMultiplier;
+            if (float.IsNaN(mcmSpeed) || float.IsInfinity(mcmSpeed))
+                return 3.0f;
+
+            return Math.Max(1.0f, Math.Min(10.0f, mcmSpeed));
+        }
+
+        public bool IsSelectedSpeedChoice(float multiplier)
+        {
+            return Math.Abs(GetConfiguredSpeedMultiplier() - multiplier) < 0.05f;
+        }
+
+        public string GetSpeedMenuButtonLabel()
+        {
+            return $"Speed: {FormatSpeedMultiplier(GetConfiguredSpeedMultiplier())}";
+        }
+
+        public void SelectBattleSpeedFromUI(float multiplier)
+        {
+            float sanitized = (float.IsNaN(multiplier) || float.IsInfinity(multiplier))
+                ? 1.0f
+                : Math.Max(1.0f, Math.Min(10.0f, multiplier));
+            if (sanitized <= 1.05f)
+                sanitized = 1.0f;
+
+            _battleSpeedOverride = sanitized;
+            DelegateYourCharacterSettings settings = DelegateYourCharacterSettings.Instance;
+
+            if (_isPlayerDelegated && CanUseCombatControls())
+            {
+                if (sanitized > 1.05f)
+                {
+                    BattleSpeedController.Enable(Mission, sanitized);
+                    if (settings?.ShowStatusMessages == true)
+                    {
+                        DisplayMessage(
+                            $"[Delegate Your Character] Battle Speed -> {FormatSpeedMultiplier(BattleSpeedController.CurrentMultiplier)}",
+                            SpeedColor);
+                    }
+                }
+                else
+                {
+                    BattleSpeedController.Disable(Mission);
+                    if (settings?.ShowStatusMessages == true)
+                    {
+                        DisplayMessage("[Delegate Your Character] Battle Speed -> 1x (Normal)", SpeedColor);
+                    }
+                }
+            }
+            else
+            {
+                if (BattleSpeedController.IsActive)
+                    BattleSpeedController.Disable(Mission);
+
+                if (settings?.ShowStatusMessages == true)
+                {
+                    if (sanitized > 1.05f)
+                    {
+                        string aiKey = settings.ToggleAIControlKey?.SelectedValue ?? "F10";
+                        DisplayMessage(
+                            $"[Delegate Your Character] Target speed -> {FormatSpeedMultiplier(sanitized)} (active when {aiKey} Delegate is On)",
+                            SpeedColor);
+                    }
+                    else
+                    {
+                        DisplayMessage("[Delegate Your Character] Target speed -> 1x (Normal)", SpeedColor);
+                    }
+                }
+            }
+
             OrderMenuPatch.RefreshCustomOrderStates();
+        }
+
+        private void CycleBattleSpeedPreset(DelegateYourCharacterSettings settings)
+        {
+            List<float> presets = GetSpeedPresets(settings?.BattleSpeedMultiplier ?? 3.0f);
+            float current = GetConfiguredSpeedMultiplier(settings);
+
+            int currentIndex = -1;
+            for (int i = 0; i < presets.Count; i++)
+            {
+                if (Math.Abs(presets[i] - current) < 0.05f)
+                {
+                    currentIndex = i;
+                    break;
+                }
+
+                if (presets[i] < current)
+                    currentIndex = i;
+            }
+
+            int nextIndex = (currentIndex + 1) % presets.Count;
+            SelectBattleSpeedFromUI(presets[nextIndex]);
         }
 
         public void SelectManualFormationFromUI(Formation formation, FormationClass? fallbackClass)
@@ -426,41 +562,6 @@ namespace DelegateYourCharacter.Behaviors
             }
         }
 
-        private void HandleToggleSpeedInput(DelegateYourCharacterSettings settings, bool combatAllowed)
-        {
-            if (BattleSpeedController.IsActive)
-            {
-                _tournamentKeepSpeed = false;
-                BattleSpeedController.Disable(Mission);
-                if (settings.ShowStatusMessages)
-                {
-                    DisplayMessage("[Delegate Your Character] Battle Speed: 1.0x (Normal)", SpeedColor);
-                }
-            }
-            else if (!combatAllowed)
-            {
-                if (settings.ShowStatusMessages)
-                {
-                    DisplayMessage("[Delegate Your Character] No active enemies in scene", RestoreColor);
-                }
-            }
-            else
-            {
-                if (IsPersistAcrossPhasesActive(settings))
-                {
-                    _tournamentKeepSpeed = true;
-                }
-
-                BattleSpeedController.Enable(Mission, settings.BattleSpeedMultiplier);
-                if (settings.ShowStatusMessages)
-                {
-                    DisplayMessage(
-                        $"[Delegate Your Character] Battle Speed: {BattleSpeedController.CurrentMultiplier:0.0}x",
-                        SpeedColor);
-                }
-            }
-        }
-
         private void EnablePlayerDelegation(DelegateYourCharacterSettings settings, bool isAutoResume)
         {
             Agent mainAgent = Mission.MainAgent;
@@ -539,17 +640,16 @@ namespace DelegateYourCharacter.Behaviors
 
             EnsureCameraFollowsPlayer(_playerAgent);
 
-            bool autoEnabledSpeed = false;
-            if (!isAutoResume && settings.EnableSpeedOnDelegate)
+            float targetSpeed = GetConfiguredSpeedMultiplier(settings);
+            bool enabledSpeed = false;
+            if (targetSpeed > 1.05f)
             {
-                if (IsPersistAcrossPhasesActive(settings))
-                    _tournamentKeepSpeed = true;
-
-                if (!BattleSpeedController.IsActive)
-                {
-                    BattleSpeedController.Enable(Mission, settings.BattleSpeedMultiplier);
-                    autoEnabledSpeed = true;
-                }
+                BattleSpeedController.Enable(Mission, targetSpeed);
+                enabledSpeed = true;
+            }
+            else if (BattleSpeedController.IsActive)
+            {
+                BattleSpeedController.Disable(Mission);
             }
 
             OrderMenuPatch.RefreshCustomOrderStates();
@@ -557,10 +657,10 @@ namespace DelegateYourCharacter.Behaviors
             if (settings.ShowStatusMessages)
             {
                 DisplayMessage($"[Delegate Your Character] ON -> {statusLabel} [{reason}]", InfoColor);
-                if (autoEnabledSpeed)
+                if (enabledSpeed)
                 {
                     DisplayMessage(
-                        $"[Delegate Your Character] Battle Speed: {BattleSpeedController.CurrentMultiplier:0.0}x",
+                        $"[Delegate Your Character] Battle Speed: {FormatSpeedMultiplier(BattleSpeedController.CurrentMultiplier)}{(isAutoResume ? " (Auto-resumed)" : "")}",
                         SpeedColor);
                 }
             }
@@ -672,10 +772,9 @@ namespace DelegateYourCharacter.Behaviors
 
             _formationsDelegatedByMod.Clear();
 
-            if (isManual && settings != null && settings.DisableSpeedOnManualReturn && BattleSpeedController.IsActive)
+            if (BattleSpeedController.IsActive)
             {
                 BattleSpeedController.Disable(Mission);
-                _tournamentKeepSpeed = false;
             }
 
             OrderMenuPatch.RefreshCustomOrderStates();
@@ -934,12 +1033,13 @@ namespace DelegateYourCharacter.Behaviors
             _wasCaptainBeforeDelegate = false;
             _battleFormationOverride = null;
             _battleFormationClassOverride = null;
+            _battleSpeedOverride = null;
+            _lastObservedMcmSpeed = -1f;
             _formationsDelegatedByMod.Clear();
             _tournamentChecked = false;
             _isTournamentMission = false;
             _isHideoutMission = false;
             _tournamentKeepDelegated = false;
-            _tournamentKeepSpeed = false;
             _tournamentAutoResumeDelay = 0f;
             _lastAutoResumedAgent = null;
         }

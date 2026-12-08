@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DelegateYourCharacter.Behaviors;
 using DelegateYourCharacter.Logic;
@@ -71,26 +72,29 @@ namespace DelegateYourCharacter.OrderUI
         public override TextObject GetName(OrderController orderController) => _order.GetName(orderController);
     }
 
-    internal sealed class BattleSpeedVisualOrder : VisualOrder, ICustomStateVisualOrder
+    internal sealed class BattleSpeedChoiceVisualOrder : VisualOrder, ICustomStateVisualOrder
     {
-        public BattleSpeedVisualOrder() : base("dyc_battle_speed")
+        private readonly float _multiplier;
+        private readonly string _iconId;
+        private readonly string _displayName;
+
+        public BattleSpeedChoiceVisualOrder(float multiplier)
+            : base($"dyc_speed_{(int)Math.Round(multiplier * 10f)}")
         {
+            _multiplier = multiplier;
+            _displayName = DelegateYourCharacterMissionBehavior.FormatSpeedMultiplier(multiplier);
+            _iconId = GetIconForSpeed(multiplier);
         }
 
-        protected override string GetIconId() => "order_movement_charge";
+        protected override string GetIconId() => _iconId;
 
-        public override TextObject GetName(OrderController orderController)
-        {
-            return BattleSpeedController.IsActive
-                ? new TextObject($"Speed {BattleSpeedController.CurrentMultiplier:0.0}x")
-                : new TextObject("Battle Speed");
-        }
+        public override TextObject GetName(OrderController orderController) => new TextObject(_displayName);
 
         public override bool IsTargeted() => false;
 
         public override void ExecuteOrder(OrderController orderController, VisualOrderExecutionParameters executionParameters)
         {
-            DelegateYourCharacterMissionBehavior.Current?.ToggleSpeedFromUI();
+            DelegateYourCharacterMissionBehavior.Current?.SelectBattleSpeedFromUI(_multiplier);
         }
 
         protected override bool? OnGetFormationHasOrder(Formation formation) => null;
@@ -98,30 +102,57 @@ namespace DelegateYourCharacter.OrderUI
         public OrderState GetCustomActiveState()
         {
             DelegateYourCharacterMissionBehavior behavior = DelegateYourCharacterMissionBehavior.Current;
-            if (behavior == null || !behavior.CanUseCombatControls())
+            if (behavior == null)
                 return OrderState.Disabled;
 
-            return BattleSpeedController.IsActive ? OrderState.Active : OrderState.Default;
+            return behavior.IsSelectedSpeedChoice(_multiplier)
+                ? OrderState.Active
+                : OrderState.Default;
+        }
+
+        internal static string GetIconForSpeed(float multiplier)
+        {
+            if (multiplier <= 1.05f)
+                return "order_movement_stop";
+
+            if (multiplier < 4.95f)
+                return "order_movement_advance";
+
+            return "order_movement_charge";
         }
     }
 
     internal sealed class BattleSpeedVisualOrderSet : VisualOrderSet
     {
-        private readonly BattleSpeedVisualOrder _order;
-        private bool _isInitializing = true;
+        public override string StringId => "dyc_set_speed";
 
-        public BattleSpeedVisualOrderSet()
+        public override string IconId
         {
-            _order = new BattleSpeedVisualOrder();
-            AddOrder(_order);
-            _isInitializing = false;
+            get
+            {
+                float speed = DelegateYourCharacterMissionBehavior.Current?.GetConfiguredSpeedMultiplier() ?? 1.0f;
+                return BattleSpeedChoiceVisualOrder.GetIconForSpeed(speed);
+            }
         }
 
-        public override string StringId => "dyc_set_speed";
-        public override string IconId => _order.IconId;
-        public override bool IsSoloOrder => !_isInitializing;
+        public override bool IsSoloOrder => false;
 
-        public override TextObject GetName(OrderController orderController) => _order.GetName(orderController);
+        public override TextObject GetName(OrderController orderController)
+        {
+            string label = DelegateYourCharacterMissionBehavior.Current?.GetSpeedMenuButtonLabel() ?? "Speed: 1x";
+            return new TextObject(label);
+        }
+
+        public void RebuildOrders(float mcmMultiplier)
+        {
+            ClearOrders();
+            foreach (float preset in DelegateYourCharacterMissionBehavior.GetSpeedPresets(mcmMultiplier))
+            {
+                AddOrder(new BattleSpeedChoiceVisualOrder(preset));
+            }
+
+            AddOrder(new ReturnVisualOrder());
+        }
     }
 
     internal sealed class PlayerFormationChoiceVisualOrder : VisualOrder, ICustomStateVisualOrder

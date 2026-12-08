@@ -56,7 +56,7 @@ namespace DelegateYourCharacter.Settings
             "Show Buttons In Order Menu",
             Order = 3,
             RequireRestart = false,
-            HintText = "Show Delegate (F10), Player Role (F11), and Battle Speed (F12) buttons inside the native battle order menu.")]
+            HintText = "Show Delegate Character (F10), Player Role (F11), and Battle Speed (F12) buttons inside the native battle order menu.")]
         [SettingPropertyGroup("General", GroupOrder = 0)]
         public bool ShowInOrderMenu { get; set; } = true;
 
@@ -102,22 +102,22 @@ namespace DelegateYourCharacter.Settings
         public bool UseManualFormationAsFallback { get; set; } = false;
 
         [SettingPropertyDropdown(
-            "Toggle Battle Speed Key",
+            "Battle Speed Menu Key",
             Order = 0,
             RequireRestart = false,
-            HintText = "Hotkey used in battle to toggle accelerated battle time (F12 by default).")]
+            HintText = "Hotkey used in battle to open the Battle Speed selection submenu (1x, 3x, 5x, 10x), or cycle speed presets in tournaments/solo duels without an order menu (F12 by default).")]
         [SettingPropertyGroup("Battle Speed", GroupOrder = 2)]
         public Dropdown<string> ToggleBattleSpeedKey { get; set; } =
             new Dropdown<string>(KeyBindingHelper.GetKeyList(), KeyBindingHelper.GetDefaultIndex("F12"));
 
         [SettingPropertyFloatingInteger(
-            "Battle Speed Multiplier",
+            "Default Battle Speed Multiplier",
             1.5f,
             10.0f,
             "#0.0x",
             Order = 1,
             RequireRestart = false,
-            HintText = "Time speed multiplier applied when Battle Speed is active.")]
+            HintText = "Default time speed multiplier used while Delegate Character is active (can also be switched live in battle via F12: 1x, 3x, 5x, 10x).")]
         [SettingPropertyGroup("Battle Speed", GroupOrder = 2)]
         public float BattleSpeedMultiplier { get; set; } = 3.0f;
 
@@ -125,17 +125,9 @@ namespace DelegateYourCharacter.Settings
             "Enable Battle Speed On Delegate",
             Order = 2,
             RequireRestart = false,
-            HintText = "Automatically enable accelerated battle speed when you activate Delegate Character.")]
+            HintText = "If enabled, Battle Speed starts at your Default Battle Speed Multiplier when activating Delegate Character. If disabled, starts at 1x until you select 3x, 5x, or 10x via F12. Battle Speed only runs while Delegate Character is active.")]
         [SettingPropertyGroup("Battle Speed", GroupOrder = 2)]
         public bool EnableSpeedOnDelegate { get; set; } = true;
-
-        [SettingPropertyBool(
-            "Disable Battle Speed On Return",
-            Order = 3,
-            RequireRestart = false,
-            HintText = "Automatically reset battle speed back to 1.0x when you retake manual control of your character.")]
-        [SettingPropertyGroup("Battle Speed", GroupOrder = 2)]
-        public bool DisableSpeedOnManualReturn { get; set; } = true;
 
         [SettingPropertyBool(
             "Require Active Enemies",
@@ -149,24 +141,24 @@ namespace DelegateYourCharacter.Settings
             "Auto-Resume Next Tournament Round",
             Order = 1,
             RequireRestart = false,
-            HintText = "If enabled, automatically re-enables AI delegation and/or battle speed at the start of the next tournament round until the tournament ends or you turn them off manually. Off by default: disables when the last enemy falls and requires toggling again.")]
+            HintText = "Enabled by default. If you manually activated Delegate Character in the current tournament, automatically re-enables it (with its active speed) at the start of the next round until the tournament ends or you turn it off manually. Never carries over to another tournament.")]
         [SettingPropertyGroup("Combat & Tournaments", GroupOrder = 3)]
-        public bool PersistAcrossTournamentRounds { get; set; } = false;
+        public bool PersistAcrossTournamentRounds { get; set; } = true;
 
         [SettingPropertyBool(
             "Auto-Resume in Hideout Boss Fight",
             Order = 2,
             RequireRestart = false,
-            HintText = "If enabled, AI delegation and/or battle speed that were active when the hideout was cleared are automatically re-enabled when the bandit leader fight starts (duel or all-out fight). Off by default: both turn off when the last enemy falls and must be toggled again.")]
+            HintText = "Enabled by default. If you manually activated Delegate Character during the hideout clear, automatically re-enables it (with its active speed) when the bandit leader fight starts (duel or all-out fight). Never carries over to another hideout.")]
         [SettingPropertyGroup("Combat & Tournaments", GroupOrder = 3)]
-        public bool PersistIntoHideoutBossFight { get; set; } = false;
+        public bool PersistIntoHideoutBossFight { get; set; } = true;
 
         [SettingPropertyBool(
             "Auto-Resume in Multi-Phase & Wave Fights",
             Order = 3,
             RequireRestart = false,
-            HintText = "If enabled, automatically re-enables AI delegation and/or battle speed when a new wave or combat phase starts in the same mission after previous enemies were cleared (e.g. Prison Breaks phase 2, Arena Practice Fight wave gaps, storyline multi-stage battles, or delayed reinforcements). Off by default.")]
+            HintText = "Enabled by default. If you manually activated Delegate Character in the current mission, automatically re-enables it when a new wave or combat phase starts after previous enemies were cleared (e.g. Prison Breaks phase 2, Arena Practice Fight wave gaps, storyline multi-stage battles, or delayed reinforcements). Never carries over to another mission.")]
         [SettingPropertyGroup("Combat & Tournaments", GroupOrder = 3)]
-        public bool PersistAcrossMultiPhaseFights { get; set; } = false;
+        public bool PersistAcrossMultiPhaseFights { get; set; } = true;
     }
 }

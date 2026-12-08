@@ -17,6 +17,7 @@ namespace DelegateYourCharacter.Patches
         private static MissionOrderVM _activeOrderVM;
         private static OrderSetVM _delegateOrderSetVM;
         private static OrderSetVM _speedOrderSetVM;
+        private static BattleSpeedVisualOrderSet _speedVisualOrderSet;
         private static OrderSetVM _formationOrderSetVM;
         private static PlayerFormationVisualOrderSet _formationVisualOrderSet;
 
@@ -45,7 +46,8 @@ namespace DelegateYourCharacter.Patches
         {
             try
             {
-                if (_activeOrderVM == null)
+                DelegateYourCharacterSettings settings = DelegateYourCharacterSettings.Instance;
+                if (_activeOrderVM == null || settings == null || !settings.ShowInOrderMenu)
                     return false;
 
                 if (_activeOrderVM.IsToggleOrderShown &&
@@ -58,7 +60,11 @@ namespace DelegateYourCharacter.Patches
                 }
 
                 if (!_activeOrderVM.IsToggleOrderShown)
+                {
                     _activeOrderVM.OpenToggleOrder(false, false);
+                    if (!_activeOrderVM.IsToggleOrderShown)
+                        return false;
+                }
 
                 if (_formationOrderSetVM == null)
                     return false;
@@ -73,6 +79,47 @@ namespace DelegateYourCharacter.Patches
             catch (Exception ex)
             {
                 Debug.Print($"[DelegateYourCharacter] Error in ToggleFormationSubmenu: {ex}", 0, Debug.DebugColor.Red);
+                return false;
+            }
+        }
+
+        public static bool ToggleSpeedSubmenu()
+        {
+            try
+            {
+                DelegateYourCharacterSettings settings = DelegateYourCharacterSettings.Instance;
+                if (_activeOrderVM == null || settings == null || !settings.ShowInOrderMenu)
+                    return false;
+
+                if (_activeOrderVM.IsToggleOrderShown &&
+                    _speedOrderSetVM != null &&
+                    _activeOrderVM.SelectedOrderSet == _speedOrderSetVM)
+                {
+                    _speedOrderSetVM.ExecuteDeSelect();
+                    _activeOrderVM.TryCloseToggleOrder(false);
+                    return true;
+                }
+
+                if (!_activeOrderVM.IsToggleOrderShown)
+                {
+                    _activeOrderVM.OpenToggleOrder(false, false);
+                    if (!_activeOrderVM.IsToggleOrderShown)
+                        return false;
+                }
+
+                if (_speedOrderSetVM == null)
+                    return false;
+
+                if (_activeOrderVM.SelectedOrderSet != null && _activeOrderVM.SelectedOrderSet != _speedOrderSetVM)
+                    _activeOrderVM.SelectedOrderSet.ExecuteDeSelect();
+
+                _activeOrderVM.TrySelectOrderSet(_speedOrderSetVM);
+                RefreshCustomOrderStates();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.Print($"[DelegateYourCharacter] Error in ToggleSpeedSubmenu: {ex}", 0, Debug.DebugColor.Red);
                 return false;
             }
         }
@@ -132,6 +179,7 @@ namespace DelegateYourCharacter.Patches
         {
             _delegateOrderSetVM = null;
             _speedOrderSetVM = null;
+            _speedVisualOrderSet = null;
             _formationOrderSetVM = null;
             _formationVisualOrderSet = null;
         }
@@ -171,9 +219,9 @@ namespace DelegateYourCharacter.Patches
                     if (__instance == null)
                         return;
 
-                    bool isFormation = __instance.OrderSet is PlayerFormationVisualOrderSet;
-                    __instance.OnPropertyChangedWithValue(__instance.IsSelected && !isFormation, "IsSelectedTop");
-                    __instance.OnPropertyChangedWithValue(__instance.IsSelected && isFormation, "IsSelectedBottom");
+                    bool isBottom = OrderSetVMMixin.UsesBottomSubmenu(__instance);
+                    __instance.OnPropertyChangedWithValue(__instance.IsSelected && !isBottom, "IsSelectedTop");
+                    __instance.OnPropertyChangedWithValue(__instance.IsSelected && isBottom, "IsSelectedBottom");
                 }
                 catch (Exception ex)
                 {
@@ -303,7 +351,10 @@ namespace DelegateYourCharacter.Patches
                         return;
 
                     _delegateOrderSetVM = new OrderSetVM(orderController, new DelegateCharacterVisualOrderSet());
-                    _speedOrderSetVM = new OrderSetVM(orderController, new BattleSpeedVisualOrderSet());
+
+                    _speedVisualOrderSet = new BattleSpeedVisualOrderSet();
+                    _speedVisualOrderSet.RebuildOrders(settings.BattleSpeedMultiplier);
+                    _speedOrderSetVM = new OrderSetVM(orderController, _speedVisualOrderSet);
 
                     _formationVisualOrderSet = new PlayerFormationVisualOrderSet();
                     _formationVisualOrderSet.RebuildOrders(Mission.Current?.PlayerTeam);
@@ -356,7 +407,9 @@ namespace DelegateYourCharacter.Patches
             {
                 try
                 {
-                    if (__instance != _activeOrderVM || !isSelected || orderSet != _formationOrderSetVM)
+                    if (__instance != _activeOrderVM ||
+                        !isSelected ||
+                        (orderSet != _formationOrderSetVM && orderSet != _speedOrderSetVM))
                         return;
 
                     RefreshCustomOrderStates();
