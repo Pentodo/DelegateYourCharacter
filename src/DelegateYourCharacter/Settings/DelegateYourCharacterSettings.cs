@@ -122,8 +122,16 @@ namespace DelegateYourCharacter.Settings
         public float BattleSpeedMultiplier { get; set; } = 3.0f;
 
         [SettingPropertyBool(
-            "Disable Battle Speed On Return",
+            "Enable Battle Speed On Delegate",
             Order = 2,
+            RequireRestart = false,
+            HintText = "Automatically enable accelerated battle speed when you activate Delegate Character.")]
+        [SettingPropertyGroup("Battle Speed", GroupOrder = 2)]
+        public bool EnableSpeedOnDelegate { get; set; } = true;
+
+        [SettingPropertyBool(
+            "Disable Battle Speed On Return",
+            Order = 3,
             RequireRestart = false,
             HintText = "Automatically reset battle speed back to 1.0x when you retake manual control of your character.")]
         [SettingPropertyGroup("Battle Speed", GroupOrder = 2)]
@@ -144,5 +152,21 @@ namespace DelegateYourCharacter.Settings
             HintText = "If enabled, automatically re-enables AI delegation and/or battle speed at the start of the next tournament round until the tournament ends or you turn them off manually. Off by default: disables when the last enemy falls and requires toggling again.")]
         [SettingPropertyGroup("Combat & Tournaments", GroupOrder = 3)]
         public bool PersistAcrossTournamentRounds { get; set; } = false;
+
+        [SettingPropertyBool(
+            "Auto-Resume in Hideout Boss Fight",
+            Order = 2,
+            RequireRestart = false,
+            HintText = "If enabled, AI delegation and/or battle speed that were active when the hideout was cleared are automatically re-enabled when the bandit leader fight starts (duel or all-out fight). Off by default: both turn off when the last enemy falls and must be toggled again.")]
+        [SettingPropertyGroup("Combat & Tournaments", GroupOrder = 3)]
+        public bool PersistIntoHideoutBossFight { get; set; } = false;
+
+        [SettingPropertyBool(
+            "Auto-Resume in Multi-Phase & Wave Fights",
+            Order = 3,
+            RequireRestart = false,
+            HintText = "If enabled, automatically re-enables AI delegation and/or battle speed when a new wave or combat phase starts in the same mission after previous enemies were cleared (e.g. Prison Breaks phase 2, Arena Practice Fight wave gaps, storyline multi-stage battles, or delayed reinforcements). Off by default.")]
+        [SettingPropertyGroup("Combat & Tournaments", GroupOrder = 3)]
+        public bool PersistAcrossMultiPhaseFights { get; set; } = false;
     }
 }

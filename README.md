@@ -13,14 +13,16 @@ A Mount & Blade II: Bannerlord mod (built for **v1.5.7 / War Sails v1.3.7**) tha
 - **Battle Speed Controller**:
   - Configurable hotkey (default: `F12`) to toggle battle fast-forward while alive.
   - Configurable speed multiplier slider in MCM (`1.5x` – `10.0x`, default `3.0x`).
-  - Option to automatically reset speed to `1.0x` when retaking manual control (enabled by default).
+  - Automatically turns on when activating `Delegate Character` by default (`Enable Battle Speed On Delegate`, enabled by default) and automatically resets to `1.0x` on manual return (`Disable Battle Speed On Return`, enabled by default).
 - **In-Battle Order Menu Integration (`F10`, `F11`, `F12`)**:
-  - Adds **Delegate (`F10`)**, **Player Role (`F11`)**, and **Battle Speed (`F12`)** directly into the native battle order bar (toggleable via `Show Buttons In Order Menu` in MCM, enabled by default).
+  - Adds **Delegate Character On/Off (`F10`)**, **Role (`F11`)**, and **Battle Speed (`F12`)** directly into the native battle order bar (toggleable via `Show Buttons In Order Menu` in MCM, enabled by default), with the `F11` icon dynamically matching the selected formation role.
   - Pressing `F11` (configurable) opens a native submenu (`F1` Auto, `F2..F8` active party formations, `F9` Return) to pick or switch which formation your character follows live during battle.
 - **Tournaments, Hideouts & Castle Keeps**: Works in field battles, sieges, naval battles, bandit hideouts, Lord's Hall assaults, and tournaments/arena fights. In hideouts and Lord's Hall (where teams have no `TeamAI`), the mod issues a `Charge` order to your group instead of Delegate Command. In tournaments and duels (where there are no formations), your character fights freely based on their current equipment.
-- **Active Enemy Safety Check & Tournament Rounds**:
-  - **`Require Active Enemies`** *(default: `true`)*: Blocks AI delegation and battle speed when there are no active enemies in the scene, and automatically turns both off once the last enemy falls (including between tournament rounds).
+- **Active Enemy Safety Check & Multi-Phase Auto-Resume**:
+  - **`Require Active Enemies`** *(default: `true`)*: Blocks AI delegation and battle speed when there are no active enemies in the scene, and automatically turns both off once the last enemy falls (including between tournament rounds and hideout phases).
   - **`Auto-Resume Next Tournament Round`** *(default: `false`)*: Works together with `Require Active Enemies` — when disabled, AI delegation and battle speed stay off on the next round until you toggle them again; when enabled, both still turn off at the end of each round with no enemies, then automatically re-enable once the next round starts with new active enemies (until the tournament ends or you turn them off manually).
+  - **`Auto-Resume in Hideout Boss Fight`** *(default: `false`)*: Same idea for hideouts — after clearing the hideout, AI delegation and battle speed turn off during the bandit leader conversation; when enabled, whatever was active is automatically re-enabled once the boss fight (duel or all-out fight) starts.
+  - **`Auto-Resume in Multi-Phase & Wave Fights`** *(default: `false`)*: Covers other single-mission phase/wave transitions where active enemies temporarily reach zero before more arrive (such as Prison Break phase 2 guards, Arena Practice Fight wave gaps, storyline/War Sails multi-stage battles, and delayed reinforcement waves).
 
 ## Requirements
 Install and place these above **Delegate Your Character** in your load order:
@@ -30,15 +32,15 @@ Install and place these above **Delegate Your Character** in your load order:
 4. [Mod Configuration Menu v5](https://www.nexusmods.com/mountandblade2bannerlord/mods/612) (`Bannerlord.MBOptionScreen`)
 
 ## Installation (Vortex / Manual)
-- **Vortex**: Drag and drop `release\DelegateYourCharacter-v1.2.5.zip` into Vortex's Mods drop zone, install, and enable.
-- **Manual**: Extract `Modules\DelegateYourCharacter` from `DelegateYourCharacter-v1.2.5.zip` into your `<Bannerlord>\Modules\` folder.
+- **Vortex**: Drag and drop `release\DelegateYourCharacter-v1.2.6.zip` into Vortex's Mods drop zone, install, and enable.
+- **Manual**: Extract `Modules\DelegateYourCharacter` from `DelegateYourCharacter-v1.2.6.zip` into your `<Bannerlord>\Modules\` folder.
 
 ## Building from Source
 Run from PowerShell:
 ```powershell
 .\build-release.ps1
 ```
-This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `release\DelegateYourCharacter-v1.2.5.zip`.
+This compiles `DelegateYourCharacter.csproj` in `Release` and regenerates `release\DelegateYourCharacter-v1.2.6.zip`.
 
 ---
 
@@ -69,11 +71,13 @@ Safety & MCM settings:
 [list]
 [*]Custom hotkeys for AI control ([b]F10[/b]), the player formation menu ([b]F11[/b]), and battle speed ([b]F12[/b]);
 [*]Option to show or hide the [b]F10 / F11 / F12[/b] buttons inside the native battle order menu (enabled by default);
-[*]Battle speed multiplier slider ([b]1.5x to 10.0x[/b]);
+[*]Battle speed multiplier slider ([b]1.5x to 10.0x[/b]), with optional auto-enable when activating Delegate Character (on by default) and auto-reset on manual return (on by default);
 [*][b]Maximize Player AI Intelligence[/b] (enabled by default) — forces your character's combat AI to the game's maximum level regardless of campaign difficulty, without changing enemy or troop AI;
-[*]By default, Delegate Command stays enabled when you take control back so your troops keep fighting (optional toggle in MCM to disable it on return, plus auto battle-speed reset);
+[*]By default, Delegate Command stays enabled when you take control back so your troops keep fighting (optional toggle in MCM to disable it on return);
 [*][b]Require Active Enemies[/b] (enabled by default) — prevents enabling AI control or battle speed when no active enemies are in the scene, and turns both off as soon as the last enemy is defeated;
-[*][b]Auto-Resume Next Tournament Round[/b] (off by default) — works alongside Require Active Enemies: at the end of a round with no enemies both still turn off, and when enabled it automatically re-activates AI control and/or battle speed as soon as the next round starts with active enemies (until the tournament ends or you disable them manually).
+[*][b]Auto-Resume Next Tournament Round[/b] (off by default) — works alongside Require Active Enemies: at the end of a round with no enemies both still turn off, and when enabled it automatically re-activates AI control and/or battle speed as soon as the next round starts with active enemies (until the tournament ends or you disable them manually);
+[*][b]Auto-Resume in Hideout Boss Fight[/b] (off by default) — re-activates AI control and/or battle speed when the bandit leader duel (or all-out fight) starts after clearing a hideout;
+[*][b]Auto-Resume in Multi-Phase & Wave Fights[/b] (off by default) — re-activates AI control and/or battle speed in other multi-phase/wave missions (Prison Breaks phase 2, Arena Practice Fight wave gaps, storyline multi-stage battles, and delayed reinforcements).
 [/list]
 
 Requirements:

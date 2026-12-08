@@ -44,6 +44,7 @@ namespace DelegateYourCharacter.Behaviors
 
         private bool _tournamentChecked;
         private bool _isTournamentMission;
+        private bool _isHideoutMission;
         private bool _tournamentKeepDelegated;
         private bool _tournamentKeepSpeed;
         private float _tournamentAutoResumeDelay;
@@ -121,7 +122,7 @@ namespace DelegateYourCharacter.Behaviors
                 return;
             }
 
-            if (!settings.PersistAcrossTournamentRounds)
+            if (!IsPersistAcrossPhasesActive(settings))
             {
                 _tournamentKeepDelegated = false;
                 _tournamentKeepSpeed = false;
@@ -137,8 +138,12 @@ namespace DelegateYourCharacter.Behaviors
 
             if (!combatAllowed)
             {
-                bool preserveForTournament = _isTournamentMission && settings.PersistAcrossTournamentRounds;
+                bool preserveForTournament = IsPersistAcrossPhasesActive(settings);
                 bool delegatedWasActive = _isPlayerDelegated;
+
+                // Allow auto-resume on the next phase even if the same agent keeps fighting (e.g. hideout boss duel)
+                if (preserveForTournament)
+                    _lastAutoResumedAgent = null;
 
                 if (_isPlayerDelegated)
                 {
@@ -167,6 +172,9 @@ namespace DelegateYourCharacter.Behaviors
             }
             else if (_isPlayerDelegated && (_playerAgent == null || !_playerAgent.IsActive()))
             {
+                bool wasDefeated = _playerAgent != null &&
+                    (_playerAgent.State == AgentState.Unconscious || _playerAgent.State == AgentState.Killed);
+
                 _isPlayerDelegated = false;
                 _activeDelegatedAgent = null;
                 _formationsDelegatedByMod.Clear();
@@ -174,13 +182,20 @@ namespace DelegateYourCharacter.Behaviors
                 if (BattleSpeedController.IsActive)
                     BattleSpeedController.Disable(Mission);
 
-                if (!(_isTournamentMission && settings.PersistAcrossTournamentRounds))
+                if (!IsPersistAcrossPhasesActive(settings) || (wasDefeated && !_isTournamentMission))
                 {
                     _tournamentKeepDelegated = false;
                     _tournamentKeepSpeed = false;
                 }
 
                 _tournamentAutoResumeDelay = TournamentResumeDelaySeconds;
+            }
+            else if (!_isPlayerDelegated && BattleSpeedController.IsActive && (currentMain == null || !currentMain.IsActive()))
+            {
+                BattleSpeedController.Disable(Mission);
+                if (!IsPersistAcrossPhasesActive(settings) || !_isTournamentMission)
+                    _tournamentKeepSpeed = false;
+                OrderMenuPatch.RefreshCustomOrderStates();
             }
             else if (_isPlayerDelegated && _playerAgent != null && _playerAgent.IsActive())
             {
@@ -197,8 +212,7 @@ namespace DelegateYourCharacter.Behaviors
                 }
             }
 
-            if (_isTournamentMission &&
-                settings.PersistAcrossTournamentRounds &&
+            if (IsPersistAcrossPhasesActive(settings) &&
                 combatAllowed &&
                 (_tournamentKeepDelegated || _tournamentKeepSpeed) &&
                 currentMain != null &&
@@ -218,6 +232,7 @@ namespace DelegateYourCharacter.Behaviors
                     if (_tournamentKeepSpeed && !BattleSpeedController.IsActive)
                     {
                         BattleSpeedController.Enable(Mission, settings.BattleSpeedMultiplier);
+                        OrderMenuPatch.RefreshCustomOrderStates();
                         if (settings.ShowStatusMessages)
                         {
                             DisplayMessage(
@@ -401,7 +416,7 @@ namespace DelegateYourCharacter.Behaviors
             }
             else
             {
-                if (_isTournamentMission && settings.PersistAcrossTournamentRounds)
+                if (IsPersistAcrossPhasesActive(settings))
                 {
                     _tournamentKeepDelegated = true;
                     _lastAutoResumedAgent = currentMain;
@@ -431,7 +446,7 @@ namespace DelegateYourCharacter.Behaviors
             }
             else
             {
-                if (_isTournamentMission && settings.PersistAcrossTournamentRounds)
+                if (IsPersistAcrossPhasesActive(settings))
                 {
                     _tournamentKeepSpeed = true;
                 }
@@ -486,9 +501,12 @@ namespace DelegateYourCharacter.Behaviors
             {
                 FormationClass equipClass = FormationResolver.DetermineFormationClassFromEquipment(_playerAgent);
                 statusLabel = FormationResolver.FormatClassName(equipClass);
-                reason = _isTournamentMission
-                    ? (isAutoResume ? "Tournament Auto-Resume" : "Tournament / Equipment")
-                    : "Equipment";
+                if (_isTournamentMission)
+                    reason = isAutoResume ? "Tournament Auto-Resume" : "Tournament / Equipment";
+                else if (_isHideoutMission)
+                    reason = isAutoResume ? "Hideout Auto-Resume" : "Hideout Duel / Equipment";
+                else
+                    reason = isAutoResume ? "Phase Auto-Resume" : "Equipment";
             }
             else
             {
@@ -496,6 +514,8 @@ namespace DelegateYourCharacter.Behaviors
                     TryCaptureCaptainFormation(playerTeam, mainAgent);
 
                 Formation targetFormation = ResolveTargetFormation(playerTeam, mainAgent, settings, out reason);
+                if (isAutoResume)
+                    reason = $"{reason} (Auto-Resume)";
                 ApplyFormationToDelegatedAgent(playerTeam, targetFormation);
 
                 statusLabel = targetFormation != null
@@ -518,11 +538,31 @@ namespace DelegateYourCharacter.Behaviors
             _playerAgent.ForceAiBehaviorSelection();
 
             EnsureCameraFollowsPlayer(_playerAgent);
+
+            bool autoEnabledSpeed = false;
+            if (!isAutoResume && settings.EnableSpeedOnDelegate)
+            {
+                if (IsPersistAcrossPhasesActive(settings))
+                    _tournamentKeepSpeed = true;
+
+                if (!BattleSpeedController.IsActive)
+                {
+                    BattleSpeedController.Enable(Mission, settings.BattleSpeedMultiplier);
+                    autoEnabledSpeed = true;
+                }
+            }
+
             OrderMenuPatch.RefreshCustomOrderStates();
 
             if (settings.ShowStatusMessages)
             {
                 DisplayMessage($"[Delegate Your Character] ON -> {statusLabel} [{reason}]", InfoColor);
+                if (autoEnabledSpeed)
+                {
+                    DisplayMessage(
+                        $"[Delegate Your Character] Battle Speed: {BattleSpeedController.CurrentMultiplier:0.0}x",
+                        SpeedColor);
+                }
             }
         }
 
@@ -711,19 +751,40 @@ namespace DelegateYourCharacter.Behaviors
 
             _tournamentChecked = true;
             _isTournamentMission = false;
+            _isHideoutMission = false;
 
-            if (Mission.CombatType != Mission.MissionCombatType.ArenaCombat || Mission.MissionBehaviors == null)
+            if (Mission.MissionBehaviors == null)
                 return;
 
+            bool isArena = Mission.CombatType == Mission.MissionCombatType.ArenaCombat;
             foreach (MissionBehavior behavior in Mission.MissionBehaviors)
             {
-                if (behavior != null &&
-                    behavior.GetType().Name.IndexOf("Tournament", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
+                if (behavior == null)
+                    continue;
+
+                string typeName = behavior.GetType().Name;
+                if (isArena && typeName.IndexOf("Tournament", StringComparison.OrdinalIgnoreCase) >= 0)
                     _isTournamentMission = true;
-                    break;
-                }
+
+                // HideoutMissionController / HideoutAmbushMissionController (SandBox)
+                if (typeName.IndexOf("Hideout", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    typeName.IndexOf("MissionController", StringComparison.OrdinalIgnoreCase) >= 0)
+                    _isHideoutMission = true;
             }
+        }
+
+        private bool IsPersistAcrossPhasesActive(DelegateYourCharacterSettings settings)
+        {
+            if (settings == null)
+                return false;
+
+            if (_isTournamentMission)
+                return settings.PersistAcrossTournamentRounds;
+
+            if (_isHideoutMission)
+                return settings.PersistIntoHideoutBossFight;
+
+            return settings.PersistAcrossMultiPhaseFights;
         }
 
         private bool IsCombatModeActive()
@@ -876,6 +937,7 @@ namespace DelegateYourCharacter.Behaviors
             _formationsDelegatedByMod.Clear();
             _tournamentChecked = false;
             _isTournamentMission = false;
+            _isHideoutMission = false;
             _tournamentKeepDelegated = false;
             _tournamentKeepSpeed = false;
             _tournamentAutoResumeDelay = 0f;
